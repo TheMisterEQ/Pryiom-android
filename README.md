@@ -1,30 +1,32 @@
-# PriyomPlus for Android
+# Priyom++ for Android
 
-An independent Android companion project for [Priyom.org](https://priyom.org/), intended to help radio listeners follow scheduled numbers-station transmissions and configure their own reminders. It is not affiliated with Priyom.org.
+Independent Android companion for radio listeners following numbers-station transmission schedules from [Priyom.org](https://priyom.org/). Not affiliated with Priyom.org.
 
-## Downloads
+[Latest APK](https://github.com/TheMisterEQ/Pryiom-android/releases/latest) · [Releases and changelog](https://github.com/TheMisterEQ/Pryiom-android/releases) · [Build status](https://github.com/TheMisterEQ/Pryiom-android/actions)
 
-- [Latest APK release](https://github.com/TheMisterEQ/Pryiom-android/releases/latest)
-- [All releases and changelogs](https://github.com/TheMisterEQ/Pryiom-android/releases)
-- [Build status](https://github.com/TheMisterEQ/Pryiom-android/actions)
+## Features
 
-## Requirements
+- Import an ICS calendar file or manually configure its HTTPS URL.
+- Upcoming transmissions with UTC and Europe/Warsaw local time.
+- Live UTC and Polish time clocks.
+- Text search with comma-separated filters combined using AND.
+- Optional per-transmission or per-station reminders, with custom minute offsets.
+- Notifications disabled by default; configure them using the bell button.
+- Locally stored schedule and reminder preferences.
+- Rescheduling after reboot.
 
-- Android 8.0 (API 26) or later.
-- Package ID: `pl.priyomplus`.
+## Installation
+
+Android 8.0 (API 26) or newer. Download the APK from Releases and install it manually. Grant notification and exact-alarm permissions when configuring reminders. Android power-management settings may affect alarm delivery.
 
 ## Build
 
-The project uses Java 17, Android Gradle Plugin 8.7.3, Gradle 8.9 and Android SDK 35. With the complete application source present, run:
+Java 17, Gradle 8.9, Android Gradle Plugin 8.7.3, Android SDK 35.
 
-```sh
-gradle :app:assembleDebug
-```
+Run `gradle :app:assembleDebug` or build the project in Android Studio. Output: `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions compiles, checks and publishes APKs from the main branch. Debug signing is used for sideloading; this is not a Play Store production build.
 
-The APK is generated in `app/build/outputs/apk/debug/`.
+## Limitations
 
-GitHub Actions checks that the application sources and manifest are present, builds and verifies the APK, and publishes successful builds in Releases. Release versions follow the application version in Gradle; an existing release is not overwritten. The initial workflow uses a debug-signed APK for sideloading, not a Play Store production build.
+This is a prototype. The ICS parser supports explicit VEVENT records with UTC DTSTART ending in Z, not RRULE expansion. The live Priyom calendar URL and production feed format have not been verified. Refresh is manual; there is no automatic background refresh, country flags, numeric range searching, per-row countdown or English interface yet. Device-level notification behavior requires testing.
 
-## Project status
-
-The repository currently contains the Gradle project configuration but is missing the application manifest and implementation sources. The features described above are the intended project scope; they have not yet been verified in a compiled application. A release will be published only after the complete source is committed and passes the build checks.
+Schedule source: [Priyom.org](https://priyom.org/) (CC BY-NC-SA 4.0).
