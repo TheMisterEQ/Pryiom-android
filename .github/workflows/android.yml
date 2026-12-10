@@ -97,6 +97,8 @@ jobs:
           Android APK for the independent PriyomPlus project.
 
           - Android 8.0 (API 26) or newer.
+          - Automatic Priyom schedule download at launch and manual Refresh; no ICS import or periodic downloads.
+          - Live transmission table with UTC times, countdowns and optional alarms.
           - Debug-signed APK for manual installation; not a Play Store production build.
           - Compiled and checked for APK signature, package ID and launcher activity in GitHub Actions.
           - Functional behavior on a physical Android device is not yet verified by this workflow.

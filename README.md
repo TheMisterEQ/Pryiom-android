@@ -7,13 +7,13 @@ Independent Android companion for radio listeners following numbers-station tran
 ## Features
 
 - Automatic schedule downloads from the same Priyom JSON endpoint as the [SDR++ Priyom plugin](https://github.com/TheMisterEQ/SDRPlusPlus-Priyom.org). No calendar URL or ICS import required.
-- Three-day UTC calendar window; automatic refresh on opening the app and every five minutes while visible, plus manual refresh.
+- Three-day UTC calendar window; download on app launch or when the Refresh button is pressed. No periodic refresh.
 - Table with station, frequency, mode, UTC date/time, live countdown and notification control.
 - Multiple frequencies in one transmission are displayed as separate entries.
 - Search by station, mode, UTC time, frequency range or time range; comma-separated filters are combined using AND.
 - Optional per-transmission and per-station reminders with user-defined minute offsets; no default reminders.
 - Last successful schedule cached locally and retained if a download fails.
-- Previously scheduled notifications can operate while the app is closed, subject to Android permissions. Reopening refreshes the schedule; no continuous background network refresh is implemented.
+- Previously scheduled notifications can operate while the app is closed, subject to Android permissions. Launching a new app activity refreshes the schedule; no continuous background network refresh is implemented.
 - UTC and Poland local clocks.
 
 ## Installation
