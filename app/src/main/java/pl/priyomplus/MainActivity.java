@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
   col(header,label("Stacja"),1.1f);col(header,label("kHz / tryb"),1.8f);col(header,label("UTC"),1.0f);col(header,label("Za"),1.0f);
   TextView bell=label("🔔");bell.setGravity(Gravity.CENTER);header.addView(bell,new LinearLayout.LayoutParams(dp(46),-2));root.addView(header);
   ScrollView sc=new ScrollView(this);rows=new LinearLayout(this);rows.setOrientation(1);sc.addView(rows);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
-  events=Store.events(this);render();
+  events=Store.events(this);render();refresh();
  }
  final Runnable tick=new Runnable(){public void run(){
   if(!active)return;Instant now=Instant.now();DateTimeFormatter fmt=DateTimeFormatter.ofPattern("HH:mm:ss");
@@ -50,9 +50,8 @@ public class MainActivity extends Activity {
   for(Map.Entry<Store.Event,TextView> item:countdowns.entrySet()){item.getValue().setText(countdown(item.getKey(),now));if(item.getKey().time.plusSeconds(60).isBefore(now))expired=true;}
   if(expired)render();h.postDelayed(this,1000);
  }};
- final Runnable periodic=new Runnable(){public void run(){if(!active)return;refresh();h.postDelayed(this,300000);}};
- protected void onStart(){super.onStart();active=true;h.post(tick);h.post(periodic);}
- protected void onStop(){active=false;h.removeCallbacks(tick);h.removeCallbacks(periodic);super.onStop();}
+ protected void onStart(){super.onStart();active=true;h.post(tick);}
+ protected void onStop(){active=false;h.removeCallbacks(tick);super.onStop();}
  protected void onDestroy(){destroyed=true;super.onDestroy();}
  protected void onResume(){super.onResume();Store.schedule(this);}
  String read(InputStream in)throws IOException{try(InputStream x=in;ByteArrayOutputStream o=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=x.read(b))!=-1){o.write(b,0,n);if(o.size()>4*1024*1024)throw new IOException("Odpowiedź za duża");}return o.toString("UTF-8");}}
