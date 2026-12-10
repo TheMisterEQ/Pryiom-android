@@ -16,22 +16,45 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Validate application source
         run: |
           set -euo pipefail
           test -f app/src/main/AndroidManifest.xml || { echo "::error::Missing app/src/main/AndroidManifest.xml"; exit 1; }
           find app/src/main -type f \( -name '*.java' -o -name '*.kt' \) -print -quit | grep -q . || { echo "::error::Missing Java/Kotlin application source"; exit 1; }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Install Android SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Locate Android SDK and install required packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          mkdir -p "$sdk"
+          manager=""
+          if [ -x "$sdk/cmdline-tools/latest/bin/sdkmanager" ]; then
+            manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          elif [ -d "$sdk/cmdline-tools" ]; then
+            manager=$(find "$sdk/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -n 1)
+          fi
+          if [ -z "$manager" ]; then
+            tmp=$(mktemp -d)
+            curl --fail --location --retry 3 https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o "$tmp/tools.zip"
+            unzip -q "$tmp/tools.zip" -d "$tmp"
+            mkdir -p "$sdk/cmdline-tools"
+            mv "$tmp/cmdline-tools" "$sdk/cmdline-tools/ci"
+            manager="$sdk/cmdline-tools/ci/bin/sdkmanager"
+          fi
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "$(dirname "$manager")" >> "$GITHUB_PATH"
+          "$manager" --sdk_root="$sdk" 'platforms;android-35' 'build-tools;35.0.0'
+          test -f "$sdk/platforms/android-35/android.jar"
+          test -x "$sdk/build-tools/35.0.0/apksigner"
       - name: Build APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
       - name: Verify APK and prepare release assets
