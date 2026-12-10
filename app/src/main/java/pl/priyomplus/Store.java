@@ -3,11 +3,40 @@ import android.content.*; import android.app.*; import android.net.Uri; import a
 final class Store {
  static final String CHANNEL="broadcasts";
  static android.content.SharedPreferences prefs(Context c){return c.getSharedPreferences("priyom",0);}
- static class Event {String id,name,desc; Instant time; Event(String i,String n,String d,Instant t){id=i;name=n;desc=d;time=t;} String key(){return id+"|"+time;} }
- static String unescape(String s){return s.replace("\\n","\n").replace("\\N","\n").replace("\\,",",").replace("\\;",";").replace("\\\\","\\");}
- static List<Event> parse(String raw){List<Event> out=new ArrayList<>(); Map<String,String> m=null; for(String line:raw.replace("\r\n","\n").replaceAll("\n[ \\t]","").split("\n")){if(line.equals("BEGIN:VEVENT")){m=new HashMap<>();continue;} if(m==null)continue; if(line.equals("END:VEVENT")){try{String date=m.get("DTSTART"); if(date==null||!date.endsWith("Z")||m.containsKey("RRULE"))throw new IllegalArgumentException(); Instant t=LocalDateTime.parse(date,DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'")).toInstant(ZoneOffset.UTC); String n=unescape(m.getOrDefault("SUMMARY","?"));out.add(new Event(m.getOrDefault("UID",n),n,unescape(m.getOrDefault("DESCRIPTION","")),t));}catch(Exception ignored){}m=null;continue;}int p=line.indexOf(':');if(p>0)m.put(line.substring(0,p).split(";")[0],line.substring(p+1));}out.sort(Comparator.comparing(e->e.time));return out;}
- static List<Event> events(Context c){return parse(prefs(c).getString("ics",""));}
- static String station(Event e){Matcher m=Pattern.compile("\\b(?:[EGSVMFP]\\d+[a-zA-Z]?|XP\\d*|HM\\d+)\\b",Pattern.CASE_INSENSITIVE).matcher(e.name);return m.find()?m.group().toUpperCase(Locale.ROOT):e.name;}
+ static class Event {
+  final String id,name,desc,station,mode; final double khz; final Instant time;
+  Event(String i,String st,double f,String m,String d,Instant t){id=i;station=st;khz=f;mode=m;desc=d;time=t;name=st+" "+frequency(this)+" "+m;}
+  String key(){return id+"|"+time;}
+ }
+ static String frequency(Event e){return e.khz==0?"Search":java.math.BigDecimal.valueOf(e.khz).stripTrailingZeros().toPlainString()+" kHz";}
+ static final Pattern SUMMARY=Pattern.compile("^([A-Za-z0-9]+)\\s+(.+)$");
+ static final Pattern FREQ=Pattern.compile("\\d+(?:\\.\\d+)?");
+ static List<Event> parse(String raw)throws org.json.JSONException{
+  org.json.JSONArray items=new org.json.JSONObject(raw).getJSONArray("items");
+  Map<String,Event> unique=new LinkedHashMap<>();
+  for(int i=0;i<items.length();i++){
+   org.json.JSONObject item=items.optJSONObject(i);if(item==null||"cancelled".equals(item.optString("status")))continue;
+   org.json.JSONObject st=item.optJSONObject("start");if(st==null)continue;
+   Instant time;try{time=OffsetDateTime.parse(st.optString("dateTime")).toInstant();}catch(Exception ex){continue;}
+   Matcher m=SUMMARY.matcher(item.optString("summary"));if(!m.matches())continue;
+   String station=m.group(1).toUpperCase(Locale.ROOT),rest=m.group(2).trim();
+   if(rest.startsWith("Search")){
+    Event e=new Event(station+"|search",station,0,"-",rest.substring(6).trim(),time);unique.put(e.key(),e);continue;
+   }
+   int k=rest.lastIndexOf("kHz");if(k<0)continue;
+   String after=rest.substring(k+3).trim();if(after.isEmpty())continue;
+   String[] mode=after.split("\\s+",2);Matcher f=FREQ.matcher(rest.substring(0,k+3));
+   while(f.find()){
+    double freq;try{freq=Double.parseDouble(f.group());}catch(Exception ex){continue;}
+    if(freq<.001||freq>3000000)continue;
+    Event e=new Event(station+"|"+freq+"|"+mode[0],station,freq,mode[0],mode.length>1?mode[1]:"",time);unique.put(e.key(),e);
+   }
+  }
+  List<Event> out=new ArrayList<>(unique.values());out.sort(Comparator.comparing(e->e.time));return out;
+ }
+ static List<Event> events(Context c){try{return parse(prefs(c).getString("calendar_json",""));}catch(Exception ex){return new ArrayList<>();}}
+ static String station(Event e){return e.station;}
+ static String url(){LocalDate day=LocalDate.now(ZoneOffset.UTC);return "https://calendar.priyom.org/events?timeMin="+day+"T00:00:00Z&timeMax="+day.plusDays(3)+"T00:00:00Z";}
  static String format(Event e,ZoneId z){return DateTimeFormatter.ofPattern("dd.MM HH:mm").withZone(z).format(e.time);}
  static PendingIntent intent(Context c,String key,String title,String body){Intent i=new Intent(c,AlarmReceiver.class).setData(Uri.parse("priyom://alarm/"+Uri.encode(key))).putExtra("title",title).putExtra("body",body);return PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
  static boolean allowed(Context c){return Build.VERSION.SDK_INT<31||c.getSystemService(AlarmManager.class).canScheduleExactAlarms();}
