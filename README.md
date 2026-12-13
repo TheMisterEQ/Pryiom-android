@@ -16,7 +16,11 @@ Independent Android companion for radio listeners following numbers-station tran
 - Optional per-transmission and per-station reminders with multiple selectable times: 60, 30, 15, 5 minutes before or at start; no default reminders.
 - Last successful schedule cached locally and retained if a download fails.
 - Previously scheduled notifications can operate while the app is closed, subject to Android permissions. Launching a new app activity refreshes the schedule; no continuous background network refresh is implemented.
-- UTC and Poland local clocks.
+- UTC and device-local clocks, with upcoming count and last update in a compact two-line header.
+- Five UI and notification languages: English, Russian, German, Spanish and Polish; persistent drop-down selection.
+- Full-width original Priyom banner links to its homepage; schedule and refresh buttons overlay its sides.
+- Dark navy/cyan table, active alarm highlighting, launcher icon and advanced combined filters.
+- QTH search accepts country codes and localized country names.
 
 ## Installation
 
@@ -26,6 +30,6 @@ Android 8.0 (API 26) or newer. Download the APK from Releases and install manual
 
 Java 17, Gradle 8.9, Android Gradle Plugin 8.7.3, Android SDK 35.
 
-Run `gradle :app:assembleDebug` or build the project in Android Studio. Output: `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions compiles, checks and publishes APKs from main. The public build uses a Polish UI. Physical-device testing of notifications and live data delivery remains necessary. Country/QTH metadata is downloaded at launch or manual refresh and cached locally.
+Run `gradle :app:assembleDebug` or build the project in Android Studio. Output: `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions compiles, checks and publishes APKs from main. The public build supports five interface languages. Physical-device testing of notifications and live data delivery remains necessary. Country/QTH metadata is downloaded at launch or manual refresh and cached locally.
 
 Schedule source: [Priyom.org](https://priyom.org/).
