@@ -5,7 +5,10 @@ final class Lang {
  static final String[] IDS={"pl","en","ru","de","es","uk"};
  static final String[] NAMES={"🇵🇱 Polski","🇬🇧 English","🇷🇺 Русский","🇩🇪 Deutsch","🇪🇸 Español","🇺🇦 Українська"};
  static final Map<String,String[]> WORDS=new HashMap<>();
- static {WORDS.put("upcoming",new String[]{"Nadchodzące","Upcoming","Ближайшие","Bevorstehend","Próximas","Найближчі"});
+ static {
+WORDS.put("global_on",new String[]{"Powiadomienia globalne włączone","Global notifications enabled","Все уведомления включены","Globale Benachrichtigungen aktiviert","Notificaciones globales activadas","Глобальні сповіщення увімкнено"});
+WORDS.put("global_off",new String[]{"Powiadomienia globalne wyłączone","Global notifications disabled","Все уведомления выключены","Globale Benachrichtigungen deaktiviert","Notificaciones globales desactivadas","Глобальні сповіщення вимкнено"});
+WORDS.put("upcoming",new String[]{"Nadchodzące","Upcoming","Ближайшие","Bevorstehend","Próximas","Найближчі"});
 WORDS.put("updated",new String[]{"Aktualizacja","Updated","Обновлено","Aktualisiert","Actualización","Оновлено"});
 WORDS.put("schedule",new String[]{"Harmonogram","Schedule","Расписание","Zeitplan","Horario","Розклад"});
 WORDS.put("refresh",new String[]{"Odśwież","Refresh","Обновить","Aktualisieren","Actualizar","Оновити"});

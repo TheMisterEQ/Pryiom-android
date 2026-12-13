@@ -14,6 +14,8 @@ Independent Android companion for radio listeners following numbers-station tran
 - Multiple frequencies in one transmission are displayed as separate entries.
 - Search by station, mode, UTC time, frequency range or time range; comma-separated filters are combined using AND.
 - Optional per-transmission and per-station reminders with multiple selectable times: 60, 30, 15, 5 minutes before or at start; no default reminders.
+- Global notification switch in the table header (yellow when enabled, gray when disabled; enabled by default). Muting cancels scheduled reminders without clearing station or event preferences. Unmuting schedules future reminders again.
+- Recycled table rows, cached search index and debounced search; only visible countdowns are updated each second.
 - Last successful schedule cached locally and retained if a download fails.
 - Previously scheduled notifications can operate while the app is closed, subject to Android permissions. Launching a new app activity refreshes the schedule; no continuous background network refresh is implemented.
 - UTC and device-local clocks, with upcoming count and last update in a compact two-line header.
