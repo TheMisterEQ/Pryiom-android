@@ -100,7 +100,9 @@ jobs:
           - Automatic Priyom schedule download at launch and manual Refresh; no ICS import or periodic downloads.
           - Dark navy and cyan interface with higher-resolution original Priyom banner, improved aspect ratio and launcher icon.
           - Improved table spacing, consistent column alignment and localized country names below QTH flags.
-          - UTC and device-local clocks, drop-down language selector (EN/RU/DE/ES/PL).
+          - Ukrainian localization, blue language-selector border and Start countdown heading.
+          - Standard notification permission prompt; no automatic settings redirect. Android 12 approximate-alarm fallback.
+          - UTC and device-local clocks, drop-down language selector (EN/RU/UK/DE/ES/PL).
           - Advanced station, QTH, mode, frequency, UTC and alarm filters.
           - QTH country flags sourced from Priyom catalogues, with cached metadata.
           - Tap station, frequency or UTC time to open its Priyom page, tuned Twente WebSDR or station schedule.

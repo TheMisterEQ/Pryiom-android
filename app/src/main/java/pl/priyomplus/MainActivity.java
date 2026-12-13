@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
   root.setFocusableInTouchMode(true);setContentView(root);root.requestApplyInsets();
   LinearLayout top=horizontal();top.setPadding(0,dp(2),0,dp(5));
   LinearLayout clocks=vertical();clock=label("");localClock=label("");fit(clock,14,9);fit(localClock,14,9);clocks.addView(clock,new LinearLayout.LayoutParams(-1,dp(20)));clocks.addView(localClock,new LinearLayout.LayoutParams(-1,dp(20)));weight(top,clocks,1.08f,-2);
-  TextView language=control(Lang.NAMES[Lang.index(this)]+" ⌄",()->{});fit(language,13,9);language.setContentDescription(t("language"));language.setOnClickListener(v->{PopupMenu menu=new PopupMenu(this,language);int[] order={1,2,3,4,0};for(int i:order)menu.getMenu().add(0,i,0,Lang.NAMES[i]);menu.setOnMenuItemClickListener(item->{Store.prefs(this).edit().putString("language",Lang.IDS[item.getItemId()]).apply();String q=search.getText().toString();buildUi(q);Store.schedule(this);return true;});menu.show();});weight(top,language,0.88f,dp(34));
+  TextView language=control(Lang.NAMES[Lang.index(this)]+" ⌄",()->{});fit(language,13,9);language.setBackground(surface(0xff102433,0xff75a9e3,7));language.setContentDescription(t("language"));language.setOnClickListener(v->{PopupMenu menu=new PopupMenu(this,language);int[] order={1,2,5,3,4,0};for(int i:order)menu.getMenu().add(0,i,0,Lang.NAMES[i]);menu.setOnMenuItemClickListener(item->{Store.prefs(this).edit().putString("language",Lang.IDS[item.getItemId()]).apply();String q=search.getText().toString();buildUi(q);Store.schedule(this);return true;});menu.show();});weight(top,language,0.88f,dp(34));
   LinearLayout stats=vertical();status=label("");updated=label("");status.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);updated.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);fit(status,13,8);fit(updated,12,8);stats.addView(status,new LinearLayout.LayoutParams(-1,dp(20)));stats.addView(updated,new LinearLayout.LayoutParams(-1,dp(20)));weight(top,stats,1.25f,-2);root.addView(top);
   FrameLayout banner=new FrameLayout(this);ImageView image=new ImageView(this);image.setImageResource(R.drawable.priyom_banner);image.setScaleType(ImageView.ScaleType.CENTER_CROP);banner.addView(image,new FrameLayout.LayoutParams(-1,-1));image.setContentDescription("PRIYOM.ORG");image.setOnClickListener(v->open("https://priyom.org/"));
   LinearLayout buttons=horizontal();TextView schedule=control(t("schedule"),()->open("https://priyom.org/number-stations/station-schedule"));fit(schedule,13,8);
@@ -87,7 +87,8 @@ public class MainActivity extends Activity {
  protected void onStart(){super.onStart();active=true;h.post(tick);}
  protected void onStop(){active=false;h.removeCallbacks(tick);super.onStop();}
  protected void onDestroy(){destroyed=true;super.onDestroy();}
- protected void onResume(){super.onResume();Store.schedule(this);}
+ protected void onResume(){super.onResume();Store.schedule(this);if(notice!=null)updateNotice();}
+ @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){super.onRequestPermissionsResult(code,permissions,results);if(code==2){Store.schedule(this);if(notice!=null)updateNotice();}}
  String read(InputStream in)throws IOException{try(InputStream x=in;ByteArrayOutputStream o=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=x.read(b))!=-1){o.write(b,0,n);if(o.size()>4*1024*1024)throw new IOException("Odpowiedź za duża");}return o.toString("UTF-8");}}
  void refresh(){
   if(busy||destroyed)return;final int generation=++refreshGeneration;busy=true;failure="";refreshButton.setEnabled(false);status.setText(t("loading"));
@@ -179,12 +180,19 @@ public class MainActivity extends Activity {
   }
   long last=Store.prefs(this).getLong("last_fetch",0);
   status.setText(t("upcoming")+": "+(total==count?String.valueOf(total):count+"/"+total));updated.setText(t("updated")+": "+(last==0?"—":hhmm.withZone(utc).format(Instant.ofEpochMilli(last))+" UTC"));
-  String message=busy?t("loading"):!failure.isEmpty()?t("error")+" • "+t("cached"):!Store.allowed(this)?t("permission"):"";notice.setText(message);notice.setVisibility(message.isEmpty()?View.GONE:View.VISIBLE);
+  updateNotice();
   filterButton.setBackground(surface(hasFilters()?ACTIVE:PANEL,CYAN,7));
  }
  TextView tableLabel(String value,int max,int min,boolean bold){TextView v=label(value);v.setPadding(dp(3),0,dp(3),0);v.setGravity(Gravity.CENTER);if(bold)v.setTypeface(null,Typeface.BOLD);fit(v,max,min);return v;}
  void tableHeader(LinearLayout line,String name,float w){TextView v=tableLabel(name,12,8,true);weight(line,v,w,dp(34));}
  LinearLayout tablePair(String first,String second,int main,int sub){LinearLayout l=vertical();l.setGravity(Gravity.CENTER);l.setPadding(dp(2),0,dp(2),0);TextView f=tableLabel(first,main,10,true);TextView s=tableLabel(second,sub,9,false);s.setTextColor(MUTED);l.addView(f,new LinearLayout.LayoutParams(-1,dp(25)));l.addView(s,new LinearLayout.LayoutParams(-1,dp(20)));return l;}
+ void updateNotice(){
+  boolean needsExact=!busy&&failure.isEmpty()&&!Store.allowed(this);
+  String message=busy?t("loading"):!failure.isEmpty()?t("error")+" • "+t("cached"):needsExact?t("permission"):"";
+  notice.setText(message);notice.setVisibility(message.isEmpty()?View.GONE:View.VISIBLE);
+  notice.setOnClickListener(needsExact?v->{if(Build.VERSION.SDK_INT>=31)try{startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())));}catch(ActivityNotFoundException ignored){}}:null);
+  notice.setClickable(needsExact);
+ }
  void link(TextView v,String url){if(url!=null)v.setOnClickListener(w->open(url));}
  static final int[] OFFSETS={60,30,15,5,0};
  String[] options(){return new String[]{t("before60"),t("before30"),t("before15"),t("before5"),t("start")};}
@@ -205,7 +213,7 @@ public class MainActivity extends Activity {
      edit.apply();
      if(value.length()>0){
       if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},2);
-      if(!Store.allowed(this)&&Build.VERSION.SDK_INT>=31)try{startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())));}catch(ActivityNotFoundException ignored){}
+
      }
      Store.schedule(this);render();
     }).show();

@@ -8,7 +8,7 @@ Independent Android companion for radio listeners following numbers-station tran
 
 - Automatic schedule downloads from the same Priyom JSON endpoint as the [SDR++ Priyom plugin](https://github.com/TheMisterEQ/SDRPlusPlus-Priyom.org). No calendar URL or ICS import required.
 - Three-day UTC calendar window; download on app launch or when the Refresh button is pressed. No periodic refresh.
-- Table with station, QTH country flag, frequency, mode, UTC date/time, live countdown and notification control.
+- Table with station, QTH country flag, frequency, mode, UTC date/time, live start countdown and notification control.
 - Tap station name to open its Priyom page, frequency to open Twente WebSDR tuned to the frequency/mode, or UTC time to open the station schedule.
 - QTH uses Priyom catalogue data and operator fallback like the desktop plugin; unknown countries are not guessed.
 - Multiple frequencies in one transmission are displayed as separate entries.
@@ -17,7 +17,7 @@ Independent Android companion for radio listeners following numbers-station tran
 - Last successful schedule cached locally and retained if a download fails.
 - Previously scheduled notifications can operate while the app is closed, subject to Android permissions. Launching a new app activity refreshes the schedule; no continuous background network refresh is implemented.
 - UTC and device-local clocks, with upcoming count and last update in a compact two-line header.
-- Five UI and notification languages: English, Russian, German, Spanish and Polish; persistent drop-down selection.
+- Six UI and notification languages: English, Russian, Ukrainian, German, Spanish and Polish; persistent drop-down selection.
 - Full-width original Priyom banner links to its homepage; schedule and refresh buttons overlay its sides.
 - Dark navy/cyan table, active alarm highlighting, launcher icon and advanced combined filters.
 - QTH search accepts country codes and localized country names. Country names also appear below their flags in the schedule table.
@@ -25,12 +25,12 @@ Independent Android companion for radio listeners following numbers-station tran
 
 ## Installation
 
-Android 8.0 (API 26) or newer. Download the APK from Releases and install manually. Grant notification and exact-alarm permissions when setting reminders. CI debug signing is used; if Android rejects an update due to a different signing key, uninstalling the old build may be necessary and will clear its local settings.
+Android 8.0 (API 26) or newer. Download the APK from Releases and install manually. Grant notifications using the standard Android permission dialog when setting a reminder. Android 13+ uses the normal exact-alarm permission for the transmission calendar; Android 12 uses approximate alarms unless the user optionally enables exact alarms from the notice. Approximate alarms can be delayed by Android. CI debug signing is used; if Android rejects an update due to a different signing key, uninstalling the old build may be necessary and will clear its local settings.
 
 ## Build
 
 Java 17, Gradle 8.9, Android Gradle Plugin 8.7.3, Android SDK 35.
 
-Run `gradle :app:assembleDebug` or build the project in Android Studio. Output: `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions compiles, checks and publishes APKs from main. The public build supports five interface languages. Physical-device testing of notifications and live data delivery remains necessary. Country/QTH metadata is downloaded at launch or manual refresh and cached locally.
+Run `gradle :app:assembleDebug` or build the project in Android Studio. Output: `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions compiles, checks and publishes APKs from main. The public build supports six interface languages. Physical-device testing of notifications and live data delivery remains necessary. Country/QTH metadata is downloaded at launch or manual refresh and cached locally.
 
 Schedule source: [Priyom.org](https://priyom.org/).
