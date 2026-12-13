@@ -98,7 +98,10 @@ jobs:
 
           - Android 8.0 (API 26) or newer.
           - Automatic Priyom schedule download at launch and manual Refresh; no ICS import or periodic downloads.
-          - Live transmission table with UTC times, countdowns and optional alarms.
+          - Fixed Android status/navigation bar insets; compact table and notification icons.
+          - QTH country flags sourced from Priyom catalogues, with cached metadata.
+          - Tap station, frequency or UTC time to open its Priyom page, tuned Twente WebSDR or station schedule.
+          - Multi-select reminders: 60, 30, 15, 5 minutes or at transmission start, per event or station.
           - Debug-signed APK for manual installation; not a Play Store production build.
           - Compiled and checked for APK signature, package ID and launcher activity in GitHub Actions.
           - Functional behavior on a physical Android device is not yet verified by this workflow.
