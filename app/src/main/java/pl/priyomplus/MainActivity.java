@@ -60,19 +60,20 @@ public class MainActivity extends Activity {
   LinearLayout clocks=vertical();clock=label("");localClock=label("");fit(clock,14,9);fit(localClock,14,9);clocks.addView(clock,new LinearLayout.LayoutParams(-1,dp(20)));clocks.addView(localClock,new LinearLayout.LayoutParams(-1,dp(20)));weight(top,clocks,1.08f,-2);
   TextView language=control(Lang.NAMES[Lang.index(this)]+" ⌄",()->{});fit(language,13,9);language.setContentDescription(t("language"));language.setOnClickListener(v->{PopupMenu menu=new PopupMenu(this,language);int[] order={1,2,3,4,0};for(int i:order)menu.getMenu().add(0,i,0,Lang.NAMES[i]);menu.setOnMenuItemClickListener(item->{Store.prefs(this).edit().putString("language",Lang.IDS[item.getItemId()]).apply();String q=search.getText().toString();buildUi(q);Store.schedule(this);return true;});menu.show();});weight(top,language,0.88f,dp(34));
   LinearLayout stats=vertical();status=label("");updated=label("");status.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);updated.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);fit(status,13,8);fit(updated,12,8);stats.addView(status,new LinearLayout.LayoutParams(-1,dp(20)));stats.addView(updated,new LinearLayout.LayoutParams(-1,dp(20)));weight(top,stats,1.25f,-2);root.addView(top);
-  FrameLayout banner=new FrameLayout(this);ImageView image=new ImageView(this);image.setImageResource(R.drawable.priyom_banner);image.setScaleType(ImageView.ScaleType.FIT_XY);banner.addView(image,new FrameLayout.LayoutParams(-1,-1));image.setContentDescription("PRIYOM.ORG");image.setOnClickListener(v->open("https://priyom.org/"));
+  FrameLayout banner=new FrameLayout(this);ImageView image=new ImageView(this);image.setImageResource(R.drawable.priyom_banner);image.setScaleType(ImageView.ScaleType.CENTER_CROP);banner.addView(image,new FrameLayout.LayoutParams(-1,-1));image.setContentDescription("PRIYOM.ORG");image.setOnClickListener(v->open("https://priyom.org/"));
   LinearLayout buttons=horizontal();TextView schedule=control(t("schedule"),()->open("https://priyom.org/number-stations/station-schedule"));fit(schedule,13,8);
   refreshButton=control(t("refresh"),()->refresh());fit(refreshButton,13,8);refreshButton.setEnabled(!busy);
-  weight(buttons,schedule,0.30f,dp(34));View center=new View(this);weight(buttons,center,0.40f,dp(34));weight(buttons,refreshButton,0.30f,dp(34));buttons.setPadding(dp(3),0,dp(3),0);
+  weight(buttons,schedule,0.25f,dp(34));View center=new View(this);weight(buttons,center,0.50f,dp(34));weight(buttons,refreshButton,0.25f,dp(34));buttons.setPadding(dp(4),0,dp(4),0);
   banner.addView(buttons,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_VERTICAL));
-  int bh=Math.max(54,Math.min(100,getResources().getConfiguration().screenWidthDp/8));root.addView(banner,new LinearLayout.LayoutParams(-1,dp(bh)));
+  int bh=Math.max(58,Math.min(116,(int)((getResources().getConfiguration().screenWidthDp-10)/6.7f)));root.addView(banner,new LinearLayout.LayoutParams(-1,dp(bh)));
   notice=label("");notice.setTextColor(MUTED);notice.setTextSize(11);notice.setVisibility(View.GONE);root.addView(notice);
   LinearLayout find=horizontal();find.setPadding(0,dp(5),0,dp(4));
   search=new EditText(this);search.setSingleLine();search.setTextColor(TEXT);search.setHintTextColor(MUTED);search.setTextSize(13);search.setPadding(dp(9),0,dp(7),0);search.setCompoundDrawablePadding(dp(7));icon(search,R.drawable.ic_search,MUTED,19);search.setHint(t("search"));search.setBackground(surface(PANEL,EDGE,8));search.setText(query);weight(find,search,1,dp(42));
   filterButton=control("",()->filters());filterButton.setContentDescription(t("filters"));icon(filterButton,R.drawable.ic_filters,CYAN,23);filterButton.setPadding(dp(10),0,0,0);LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(dp(43),dp(42));fp.leftMargin=dp(5);find.addView(filterButton,fp);root.addView(find);
   search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){render();}public void afterTextChanged(Editable e){}});
-  LinearLayout header=horizontal();TextView hs=label(t("station"));hs.setTypeface(null,1);fit(hs,13,9);col(header,hs,0.90f);qthCell(header,"QTH","QTH");TextView hf=label("kHz / "+t("mode"));fit(hf,13,9);hf.setTypeface(null,1);col(header,hf,1.52f);col(header,label("UTC"),1.08f);col(header,label(t("countdown")),1.1f);
-  TextView bell=label("");icon(bell,R.drawable.ic_bell,MUTED,20);bell.setPadding(dp(10),0,0,0);header.addView(bell,new LinearLayout.LayoutParams(dp(42),dp(30)));root.addView(header);
+  LinearLayout header=horizontal();header.setPadding(dp(3),0,dp(3),0);
+  tableHeader(header,t("station"),0.84f);tableHeader(header,"QTH",1.14f);tableHeader(header,"kHz / "+t("mode"),1.28f);tableHeader(header,"UTC",0.98f);tableHeader(header,t("countdown"),1.16f);
+  TextView bell=label("");icon(bell,R.drawable.ic_bell,MUTED,20);bell.setPadding(dp(12),0,0,0);header.addView(bell,new LinearLayout.LayoutParams(dp(44),dp(34)));root.addView(header);
   View rule=new View(this);rule.setBackgroundColor(CYAN);root.addView(rule,new LinearLayout.LayoutParams(-1,dp(2)));
   ScrollView sc=new ScrollView(this);rows=vertical();sc.addView(rows);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));root.requestFocus();updateClock(Instant.now());render();
  }
@@ -161,14 +162,19 @@ public class MainActivity extends Activity {
   for(Store.Event e:events){
    if(e.time.plusSeconds(60).isBefore(now))continue;total++;if(!matches(e)||count>=500)continue;count++;
    boolean enabled=!offsets(e).isEmpty();
-   LinearLayout line=horizontal();line.setMinimumHeight(dp(47));line.setBackground(surface(enabled?ACTIVE:count%2==0?PANEL:ALT,enabled?0xff17828e:0xff304550,8));
-   TextView st=label(e.station);st.setTypeface(null,1);fit(st,15,10);link(st,StationInfo.stationUrl(e.station,false));col(line,st,0.90f);
-   String country=countries.get(e.station);qthCell(line,StationInfo.flag(country),country==null?t("unknown"):Lang.country(country,Lang.locale(this)));
-   TextView freq=label((e.khz==0?t("scan"):Store.frequency(e).replace(" kHz",""))+"\n"+e.mode);freq.setTypeface(null,1);String tune=StationInfo.webSdr(e);if(tune!=null)link(freq,tune);col(line,freq,1.52f);
-   TextView utcTime=label(Store.format(e,utc).replace(' ','\n'));utcTime.setTypeface(null,1);link(utcTime,StationInfo.stationUrl(e.station,true));col(line,utcTime,1.08f);
-   TextView cd=label(countdown(e,now));fit(cd,12,9);cd.setTextColor(enabled?CYAN:MUTED);if(enabled)cd.setTypeface(null,1);col(line,cd,1.1f);countdowns.put(e,cd);
-   TextView bell=label("");icon(bell,enabled?R.drawable.ic_bell:R.drawable.ic_bell_off,enabled?CYAN:MUTED,23);bell.setPadding(dp(6),0,0,0);bell.setContentDescription(t("notifications")+" "+e.station+" "+t(enabled?"on":"off"));bell.setOnClickListener(v->configure(e));bell.setBackground(surface(0x00000000,enabled?CYAN:EDGE,6));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(36),dp(36));bp.setMargins(dp(3),dp(3),dp(3),dp(3));line.addView(bell,bp);
-   LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(3);rows.addView(line,rp);
+   LinearLayout line=horizontal();line.setMinimumHeight(dp(57));line.setPadding(dp(3),dp(3),dp(3),dp(3));line.setBackground(surface(enabled?ACTIVE:count%2==0?PANEL:ALT,enabled?0xff17828e:0xff304550,8));
+   TextView st=tableLabel(e.station,15,10,true);link(st,StationInfo.stationUrl(e.station,false));weight(line,st,0.84f,dp(49));
+   String country=countries.get(e.station);String countryName=country==null?t("unknown"):Lang.country(country,Lang.locale(this));
+   LinearLayout qth=vertical();qth.setGravity(Gravity.CENTER);qth.setPadding(dp(2),0,dp(2),0);
+   TextView flag=tableLabel(StationInfo.flag(country),18,14,false);qth.addView(flag,new LinearLayout.LayoutParams(-1,dp(23)));
+   TextView name=label(countryName);name.setGravity(Gravity.CENTER);name.setTextColor(MUTED);name.setPadding(0,0,0,0);name.setMaxLines(2);name.setAutoSizeTextTypeUniformWithConfiguration(8,11,1,TypedValue.COMPLEX_UNIT_SP);qth.addView(name,new LinearLayout.LayoutParams(-1,dp(26)));qth.setContentDescription(countryName);weight(line,qth,1.14f,dp(49));
+   LinearLayout frequency=tablePair(e.khz==0?t("scan"):Store.frequency(e).replace(" kHz",""),e.mode,15,12);String tune=StationInfo.webSdr(e);if(tune!=null)frequency.setOnClickListener(v->open(tune));weight(line,frequency,1.28f,dp(49));
+   String date=DateTimeFormatter.ofPattern("dd.MM",Locale.ROOT).withZone(utc).format(e.time);String time=hhmm.withZone(utc).format(e.time);
+   LinearLayout utcTime=vertical();utcTime.setGravity(Gravity.CENTER);utcTime.setPadding(dp(3),0,dp(3),0);TextView dateLabel=tableLabel(date,11,9,false);dateLabel.setTextColor(MUTED);TextView timeLabel=tableLabel(time,15,10,true);utcTime.addView(dateLabel,new LinearLayout.LayoutParams(-1,dp(20)));utcTime.addView(timeLabel,new LinearLayout.LayoutParams(-1,dp(25)));
+   String scheduleUrl=StationInfo.stationUrl(e.station,true);if(scheduleUrl!=null)utcTime.setOnClickListener(v->open(scheduleUrl));weight(line,utcTime,0.98f,dp(49));
+   TextView cd=tableLabel(countdown(e,now),13,10,enabled);cd.setTypeface(Typeface.MONOSPACE,enabled?Typeface.BOLD:Typeface.NORMAL);cd.setTextColor(enabled?CYAN:MUTED);weight(line,cd,1.16f,dp(49));countdowns.put(e,cd);
+   TextView bell=label("");icon(bell,enabled?R.drawable.ic_bell:R.drawable.ic_bell_off,enabled?CYAN:MUTED,23);bell.setPadding(dp(7),0,0,0);bell.setContentDescription(t("notifications")+" "+e.station+" "+t(enabled?"on":"off"));bell.setOnClickListener(v->configure(e));bell.setBackground(surface(0x00000000,enabled?CYAN:EDGE,6));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(38),dp(40));bp.setMargins(dp(3),0,dp(3),0);line.addView(bell,bp);
+   LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(4);rows.addView(line,rp);
    if(!e.desc.isEmpty())line.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(e.name).setMessage(e.desc).setPositiveButton("OK",null).show());
   }
   long last=Store.prefs(this).getLong("last_fetch",0);
@@ -176,7 +182,9 @@ public class MainActivity extends Activity {
   String message=busy?t("loading"):!failure.isEmpty()?t("error")+" • "+t("cached"):!Store.allowed(this)?t("permission"):"";notice.setText(message);notice.setVisibility(message.isEmpty()?View.GONE:View.VISIBLE);
   filterButton.setBackground(surface(hasFilters()?ACTIVE:PANEL,CYAN,7));
  }
- void qthCell(LinearLayout line,String s,String description){TextView v=label(s);v.setGravity(Gravity.CENTER);v.setContentDescription(description);v.setTextSize(s.equals("QTH")?11:16);line.addView(v,new LinearLayout.LayoutParams(dp(35),-2));}
+ TextView tableLabel(String value,int max,int min,boolean bold){TextView v=label(value);v.setPadding(dp(3),0,dp(3),0);v.setGravity(Gravity.CENTER);if(bold)v.setTypeface(null,Typeface.BOLD);fit(v,max,min);return v;}
+ void tableHeader(LinearLayout line,String name,float w){TextView v=tableLabel(name,12,8,true);weight(line,v,w,dp(34));}
+ LinearLayout tablePair(String first,String second,int main,int sub){LinearLayout l=vertical();l.setGravity(Gravity.CENTER);l.setPadding(dp(2),0,dp(2),0);TextView f=tableLabel(first,main,10,true);TextView s=tableLabel(second,sub,9,false);s.setTextColor(MUTED);l.addView(f,new LinearLayout.LayoutParams(-1,dp(25)));l.addView(s,new LinearLayout.LayoutParams(-1,dp(20)));return l;}
  void link(TextView v,String url){if(url!=null)v.setOnClickListener(w->open(url));}
  static final int[] OFFSETS={60,30,15,5,0};
  String[] options(){return new String[]{t("before60"),t("before30"),t("before15"),t("before5"),t("start")};}

@@ -20,7 +20,8 @@ Independent Android companion for radio listeners following numbers-station tran
 - Five UI and notification languages: English, Russian, German, Spanish and Polish; persistent drop-down selection.
 - Full-width original Priyom banner links to its homepage; schedule and refresh buttons overlay its sides.
 - Dark navy/cyan table, active alarm highlighting, launcher icon and advanced combined filters.
-- QTH search accepts country codes and localized country names.
+- QTH search accepts country codes and localized country names. Country names also appear below their flags in the schedule table.
+- Center-cropped, higher-resolution banner and balanced table columns for improved phone readability.
 
 ## Installation
 
