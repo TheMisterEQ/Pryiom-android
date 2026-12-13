@@ -10,8 +10,9 @@ Independent Android companion for radio listeners following numbers-station tran
 - Three-day UTC calendar window; download on app launch or when the Refresh button is pressed. No periodic refresh.
 - Table with station, QTH country flag, frequency, mode, UTC date/time, live start countdown and notification control.
 - Tap station name to open its Priyom page, frequency to open Twente WebSDR tuned to the frequency/mode, or UTC time to open the station schedule.
-- QTH uses Priyom catalogue data and operator fallback like the desktop plugin; unknown countries are not guessed.
+- QTH uses case-normalized station IDs, merged catalogue cells, operator fallback, explicitly documented digital variants and missing-station Location/Country rows. Unknown or ambiguous countries are not guessed.
 - Multiple frequencies in one transmission are displayed as separate entries.
+- A clear-search × button removes the typed query without resetting advanced filters.
 - Search by station, mode, UTC time, frequency range or time range; comma-separated filters are combined using AND.
 - Optional per-transmission and per-station reminders with multiple selectable times: 60, 30, 15, 5 minutes before or at start; no default reminders.
 - Global notification switch in the table header (yellow when enabled, gray when disabled; enabled by default). Muting cancels scheduled reminders without clearing station or event preferences. Unmuting schedules future reminders again.

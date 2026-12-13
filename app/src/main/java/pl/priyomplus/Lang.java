@@ -6,6 +6,7 @@ final class Lang {
  static final String[] NAMES={"🇵🇱 Polski","🇬🇧 English","🇷🇺 Русский","🇩🇪 Deutsch","🇪🇸 Español","🇺🇦 Українська"};
  static final Map<String,String[]> WORDS=new HashMap<>();
  static {
+WORDS.put("clear_search",new String[]{"Wyczyść wyszukiwanie","Clear search","Очистить поиск","Suche löschen","Borrar búsqueda","Очистити пошук"});
 WORDS.put("global_on",new String[]{"Powiadomienia globalne włączone","Global notifications enabled","Все уведомления включены","Globale Benachrichtigungen aktiviert","Notificaciones globales activadas","Глобальні сповіщення увімкнено"});
 WORDS.put("global_off",new String[]{"Powiadomienia globalne wyłączone","Global notifications disabled","Все уведомления выключены","Globale Benachrichtigungen deaktiviert","Notificaciones globales desactivadas","Глобальні сповіщення вимкнено"});
 WORDS.put("upcoming",new String[]{"Nadchodzące","Upcoming","Ближайшие","Bevorstehend","Próximas","Найближчі"});

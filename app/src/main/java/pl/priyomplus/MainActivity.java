@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
  void icon(TextView v,int id,int color,int size){Drawable d=getDrawable(id).mutate();d.setTint(color);d.setBounds(0,0,dp(size),dp(size));v.setCompoundDrawables(d,null,null,null);}
  public void onCreate(Bundle b){
   super.onCreate(b);
-  countries=StationInfo.cached(this);events=Store.events(this);
+  countries=StationInfo.cached(this);for(Map.Entry<String,String> e:StationInfo.verified().entrySet())countries.putIfAbsent(e.getKey(),e.getValue());events=Store.events(this);
   buildUi("");refresh();
  }
  void buildUi(String query){
@@ -79,9 +79,11 @@ public class MainActivity extends Activity {
   int bh=Math.max(58,Math.min(116,(int)((getResources().getConfiguration().screenWidthDp-10)/6.7f)));root.addView(banner,new LinearLayout.LayoutParams(-1,dp(bh)));
   notice=label("");notice.setTextColor(MUTED);notice.setTextSize(11);notice.setVisibility(View.GONE);root.addView(notice);
   LinearLayout find=horizontal();find.setPadding(0,dp(5),0,dp(4));
-  search=new EditText(this);search.setSingleLine();search.setTextColor(TEXT);search.setHintTextColor(MUTED);search.setTextSize(13);search.setPadding(dp(9),0,dp(7),0);search.setCompoundDrawablePadding(dp(7));icon(search,R.drawable.ic_search,MUTED,19);search.setHint(t("search"));search.setBackground(surface(PANEL,EDGE,8));search.setText(query);weight(find,search,1,dp(42));
+  search=new EditText(this);search.setSingleLine();search.setTextColor(TEXT);search.setHintTextColor(MUTED);search.setTextSize(13);search.setPadding(dp(9),0,dp(7),0);search.setCompoundDrawablePadding(dp(7));icon(search,R.drawable.ic_search,MUTED,19);search.setHint(t("search"));search.setBackgroundColor(Color.TRANSPARENT);search.setText(query);
+  LinearLayout searchBox=horizontal();searchBox.setBackground(surface(PANEL,EDGE,8));weight(searchBox,search,1,dp(42));
+  ImageButton clearSearch=new ImageButton(this);clearSearch.setBackgroundColor(Color.TRANSPARENT);clearSearch.setImageResource(R.drawable.ic_clear_search);clearSearch.setColorFilter(MUTED);clearSearch.setScaleType(ImageView.ScaleType.CENTER);clearSearch.setContentDescription(t("clear_search"));clearSearch.setVisibility(query.isEmpty()?View.GONE:View.VISIBLE);clearSearch.setOnClickListener(v->{search.setText("");h.removeCallbacks(delayedSearch);render();if(rows!=null)rows.setSelection(0);});searchBox.addView(clearSearch,new LinearLayout.LayoutParams(dp(36),dp(42)));weight(find,searchBox,1,dp(42));
   filterButton=control("",()->filters());filterButton.setContentDescription(t("filters"));icon(filterButton,R.drawable.ic_filters,CYAN,23);filterButton.setPadding(dp(10),0,0,0);LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(dp(43),dp(42));fp.leftMargin=dp(5);find.addView(filterButton,fp);root.addView(find);
-  search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){h.removeCallbacks(delayedSearch);h.postDelayed(delayedSearch,120);}public void afterTextChanged(Editable e){}});
+  search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){clearSearch.setVisibility(s.length()==0?View.GONE:View.VISIBLE);h.removeCallbacks(delayedSearch);h.postDelayed(delayedSearch,120);}public void afterTextChanged(Editable e){}});
   LinearLayout header=horizontal();header.setPadding(dp(3),0,dp(3),0);
   tableHeader(header,t("station"),0.84f);tableHeader(header,"QTH",1.14f);tableHeader(header,"kHz / "+t("mode"),1.28f);tableHeader(header,"UTC",0.98f);tableHeader(header,t("countdown"),1.16f);
   globalBell=label("");globalBell.setPadding(dp(12),0,0,0);globalBell.setGravity(Gravity.CENTER_VERTICAL);globalBell.setOnClickListener(v->toggleGlobal());globalBell.setFocusable(true);header.addView(globalBell,new LinearLayout.LayoutParams(dp(44),dp(34)));updateGlobalBell();root.addView(header);
@@ -123,7 +125,8 @@ public class MainActivity extends Activity {
     int http=c.getResponseCode();if(http!=200)throw new IOException("HTTP "+http);
     String raw=read(c.getInputStream());List<Store.Event> parsed=Store.parse(raw);
     runOnUiThread(()->{if(destroyed)return;busy=false;refreshButton.setEnabled(true);Store.prefs(this).edit().putString("calendar_json",raw).putLong("last_fetch",System.currentTimeMillis()).apply();events=parsed;invalidateSearchIndex();Store.schedule(this);render();});
-    Map<String,String> fresh=StationInfo.download();
+    Set<String> stationIds=new LinkedHashSet<>();for(Store.Event e:parsed)stationIds.add(e.station);
+    Map<String,String> fresh=StationInfo.download(stationIds,StationInfo.cached(this));
     runOnUiThread(()->{if(destroyed||generation!=refreshGeneration||fresh.isEmpty())return;countries.putAll(fresh);invalidateSearchIndex();StationInfo.save(this,countries);render();});
    }catch(Exception e){runOnUiThread(()->{if(destroyed)return;busy=false;refreshButton.setEnabled(true);failure=e.getMessage()==null?"HTTP":e.getMessage();render();});}
    finally{if(c!=null)c.disconnect();}

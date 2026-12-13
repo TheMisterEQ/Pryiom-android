@@ -100,6 +100,8 @@ jobs:
           - Automatic Priyom schedule download at launch and manual Refresh; no ICS import or periodic downloads.
           - Dark navy and cyan interface with higher-resolution original Priyom banner, improved aspect ratio and launcher icon.
           - Improved table spacing, consistent column alignment and localized country names below QTH flags.
+          - Fixed QTH lookup for mixed-case station variants and merged catalogue cells; added documented variant and station-page fallback.
+          - Clear-search × button within the search field.
           - Global notification switch: enabled by default, yellow bell when enabled; preserves individual reminder selections while muted.
           - Faster search with cached metadata, debouncing, recycled list rows and visible-only countdown updates.
           - Ukrainian localization, blue language-selector border and Start countdown heading.
