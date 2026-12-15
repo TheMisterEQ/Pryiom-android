@@ -137,7 +137,11 @@ final class StationInfo {
   Map<String,String> out=new LinkedHashMap<>();String country=locationCountry(html);if(country.isEmpty())return out;
   Matcher tables=TABLE.matcher(html);while(tables.find()){
    List<List<String>> rows=logicalRows(tables.group(1));boolean variant=false;
-   for(List<String> row:rows){if(row.isEmpty())continue;String first=row.get(0);if(first.equalsIgnoreCase("Variant")){variant=true;continue;}if(variant&&ID.matcher(first).matches())out.put(key(first),country);}
+   for(List<String> row:rows){
+    if(row.isEmpty())continue;String first=row.get(0);
+    if(first.equalsIgnoreCase("Variant")){variant=true;continue;}
+    if(variant&&first.matches("(?i)(?:F03|P03)[a-z0-9]+"))out.put(key(first),country);
+   }
   }return out;
  }
  // Reviewed factual station/country assignments, Priyom.org 2026-12-15.

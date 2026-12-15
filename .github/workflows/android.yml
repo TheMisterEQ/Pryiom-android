@@ -117,7 +117,7 @@ jobs:
 
           - Android 8.0 (API 26) or newer; new package ID pl.priyom, fresh install required; existing settings and alarms do not migrate.
           - Download errors use Toasts; no banner status strip. UTC time above date.
-          - All six QTH catalogue groups and documented variants reviewed; fallback works without catalogue access. Historical or unknown flags are not guessed.
+          - QTH fallback covers 156 station IDs; deterministic regression tests plus a separate audit of the mutable live catalogue. Historical or unknown flags are not guessed.
           - Prevent overlapping refresh jobs; cache parsed calendar and emoji flags.
           - Automatic Priyom schedule download at launch and manual Refresh; no ICS import or periodic downloads.
           - Dark navy and cyan interface with higher-resolution original Priyom banner, improved aspect ratio and launcher icon.

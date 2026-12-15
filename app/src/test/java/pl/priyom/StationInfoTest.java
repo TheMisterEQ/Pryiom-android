@@ -7,7 +7,7 @@ public class StationInfoTest {
  static void assertFalse(boolean condition){assertFalse("",condition);}
  static void assertFalse(String msg,boolean condition){if(condition)throw new AssertionError(msg);}
  public static void main(String[] args)throws Exception{
-  StationInfoTest test=new StationInfoTest();test.reviewedCatalogue();test.mergedRowsAndVariants();test.liveCatalogueAudit();
+  StationInfoTest test=new StationInfoTest();test.reviewedCatalogue();test.mergedRowsAndVariants();test.variantCatalogueFixture();test.liveCatalogueAudit();
   System.out.println("QTH regression tests passed.");
  }
  public void reviewedCatalogue(){
@@ -34,11 +34,43 @@ public class StationInfoTest {
   assertEquals("United States*",StationInfo.clean("United&nbsp;<b>States</b>&#42;"));
   assertEquals("East Germany (NVA)",StationInfo.clean("East Germany<br>(NVA)"));
  }
+ // The live website may change. Fixed-source regression fixtures are the build gate.
+ static final String[] POLISH_VARIANTS={"F03F","F03I","F03J","F03L","P03E","P03F","P03G","P03H","P03I","P03J","P03K","P03L"};
+ public void variantCatalogueFixture(){
+  StringBuilder table=new StringBuilder("<table><tr><td>Location</td><td>Warsaw, Poland</td></tr></table><table><tr><th>Variant</th><th>Modulation</th></tr>");
+  for(String id:POLISH_VARIANTS)table.append("<tr><td>").append(id.toLowerCase(Locale.ROOT)).append("</td><td>FSK</td></tr>");
+  table.append("<tr><td>F03z</td><td>FSK</td></tr><tr><td>E07</td><td>not a digital variant</td></tr></table>");
+  Map<String,String> actual=StationInfo.variants(table.toString());
+  for(String id:POLISH_VARIANTS){assertEquals(id,"Poland",actual.get(id));assertEquals(id,"Poland",StationInfo.verified().get(id));}
+  assertEquals("Poland",actual.get("F03Z"));assertFalse(actual.containsKey("E07"));
+  assertEquals(13,actual.size());
+ }
  public void liveCatalogueAudit()throws Exception{
-  Path dir=Paths.get("/tmp/priyom-qth");Map<String,String> live=new HashMap<>();
-  int pages=0;for(String p:StationInfo.PAGES){Path f=dir.resolve(p+".html");if(!Files.isRegularFile(f))continue;Map<String,String> rows=StationInfo.parse(Files.readString(f),p.equals("operators"));assertFalse("Empty "+p,rows.isEmpty());if(p.equals("operators"))rows.forEach(live::putIfAbsent);else live.putAll(rows);pages++;}
-  Path variants=dir.resolve("variants.html");if(Files.isRegularFile(variants)){Map<String,String> v=StationInfo.variants(Files.readString(variants));assertEquals(12,v.size());live.putAll(v);pages++;}
-  if(pages==8){Map<String,String> known=StationInfo.verified();for(Map.Entry<String,String> e:known.entrySet())assertEquals(e.getKey(),e.getValue(),live.get(e.getKey()));}
-  System.out.println("Live QTH audit: "+pages+"/8 pages, "+live.size()+" recognized station IDs.");
+  Path dir=Paths.get("/tmp/priyom-qth");Map<String,String> live=new TreeMap<>();
+  int pages=0;List<String> warnings=new ArrayList<>();
+  for(String p:StationInfo.PAGES){
+   Path f=dir.resolve(p+".html");
+   if(!Files.isRegularFile(f)){warnings.add("Unavailable page "+p);continue;}
+   Map<String,String> rows=StationInfo.parse(Files.readString(f),p.equals("operators"));
+   if(rows.isEmpty()){warnings.add("Unrecognized catalogue "+p);continue;}
+   if(p.equals("operators"))rows.forEach(live::putIfAbsent);else live.putAll(rows);
+   pages++;System.out.println("QTH "+p+": "+rows.size()+" IDs");
+  }
+  Path variants=dir.resolve("variants.html");
+  if(Files.isRegularFile(variants)){
+   Map<String,String> v=StationInfo.variants(Files.readString(variants));
+   System.out.println("Live Polish variants ("+v.size()+"): "+new TreeMap<>(v));
+   for(String id:POLISH_VARIANTS)if(!"Poland".equals(v.get(id)))warnings.add("Variant "+id+": "+v.get(id));
+   if(!v.isEmpty()){live.putAll(v);pages++;}
+  }else warnings.add("Unavailable Polish variant page");
+  Map<String,String> known=StationInfo.verified();
+  for(Map.Entry<String,String> e:new TreeMap<>(known).entrySet()){
+   String actual=live.get(e.getKey());
+   if(!Objects.equals(e.getValue(),actual))warnings.add(e.getKey()+": fallback="+e.getValue()+", live="+actual);
+  }
+  for(Map.Entry<String,String> e:live.entrySet())if(!known.containsKey(e.getKey()))System.out.println("New catalogue ID "+e.getKey()+" -> "+e.getValue());
+  for(String warning:warnings)System.out.println("QTH AUDIT: "+warning);
+  System.out.println("Live QTH audit: "+pages+"/8 pages, "+live.size()+" recognized station IDs, "+warnings.size()+" discrepancies/unavailable entries.");
+  if(!warnings.isEmpty())System.out.println("::warning::Live QTH catalogue differs from the offline snapshot; inspect audit output.");
  }
 }
