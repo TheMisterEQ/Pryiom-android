@@ -3,6 +3,9 @@ name: Build and publish Priyom APK
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - '.github/workflows/release-maintenance.yml'
   workflow_dispatch:
 
 permissions:
