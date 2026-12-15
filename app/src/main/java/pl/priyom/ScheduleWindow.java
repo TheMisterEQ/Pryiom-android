@@ -8,13 +8,16 @@ final class ScheduleWindow {
  static final Duration SPAN=Duration.ofDays(3);
  static boolean started(Instant start,Instant now){return !start.isAfter(now);}
  static boolean upcoming(Instant start,Instant end,Instant now){return end.isAfter(now)&&start.isBefore(now.plus(SPAN));}
- static boolean completed(Instant start,Instant end,Instant now){return !end.isAfter(now)&&!start.isBefore(now.minus(SPAN));}
- static Instant nextTransition(Instant start,Instant end,Instant now){
-  Instant next=Instant.MAX;
-  Instant enters=start.minus(SPAN).plusMillis(1);
-  Instant expires=start.plus(SPAN).plusMillis(1);
-  for(Instant t:new Instant[]{enters,start,end,expires})if(t.isAfter(now)&&t.isBefore(next))next=t;
-  return next;
+ static boolean completed(Instant start,Instant end,Instant now){return !end.isAfter(now)&&!end.isBefore(now.minus(SPAN));}
+ static Instant nextTransition(Instant start,Instant end,Instant now,boolean completedTab){
+  if(completedTab){
+   if(end.isAfter(now))return end;
+   if(completed(start,end,now))return end.plus(SPAN).plusNanos(1);
+   return Instant.MAX;
+  }
+  if(!end.isAfter(now))return Instant.MAX;
+  if(!upcoming(start,end,now))return start.minus(SPAN).plusNanos(1);
+  return start.isAfter(now)?start:end;
  }
  static long secondsUntil(Instant start,Instant now){
   if(started(start,now))return 0;
@@ -22,8 +25,9 @@ final class ScheduleWindow {
  }
  static String elapsedLabel(Instant end,Instant now){
   long elapsed=Math.max(0,Duration.between(end,now).getSeconds());
-  return String.format(java.util.Locale.ROOT,"-%02d:%02d:%02d",elapsed/3600,(elapsed/60)%60,elapsed%60);
+  return "-"+pad(elapsed/3600)+":"+pad((elapsed/60)%60)+":"+pad(elapsed%60);
  }
+ private static String pad(long n){return n<10?"0"+n:Long.toString(n);}
  static String url(Instant from,Instant to){return "https://calendar.priyom.org/events?timeMin="+from+"&timeMax="+to;}
  static String[] calendarUrls(Instant now){
   Instant anchor=now.truncatedTo(ChronoUnit.SECONDS);

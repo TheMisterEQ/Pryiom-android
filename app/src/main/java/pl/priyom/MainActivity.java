@@ -41,7 +41,21 @@ public class MainActivity extends Activity {
  static final DateTimeFormatter ARCHIVE_DATE=DateTimeFormatter.ofPattern("dd.MM.yyyy",Locale.ROOT).withZone(ZoneOffset.UTC);
 
  final Handler h=new Handler(Looper.getMainLooper());
- List<Store.Event> events=new ArrayList<>();
+ List<Store.Event> events=Collections.emptyList(),completedOrder=Collections.emptyList();
+ Map<String,Long> calendarRowIds=new HashMap<>();
+ long nextCalendarRowId=1;
+ void setCalendar(List<Store.Event> source){
+  events=source;
+  List<Store.Event> ordered=new ArrayList<>(source);
+  ordered.sort(Store.COMPLETED_ORDER);
+  completedOrder=ordered;
+  Map<String,Long> ids=new HashMap<>();
+  for(Store.Event e:source){
+   String key=e.key();Long id=calendarRowIds.get(key);
+   ids.put(key,id==null?nextCalendarRowId++:id);
+  }
+  calendarRowIds=ids;
+ }
  final Map<Store.Event,String> searchIndex=new IdentityHashMap<>();
  final Map<Store.Event,String> utcTimes=new IdentityHashMap<>();
  final Map<String,String> countryAliases=new HashMap<>();
@@ -72,7 +86,7 @@ public class MainActivity extends Activity {
  void icon(TextView v,int id,int color,int size){Drawable d=getDrawable(id).mutate();d.setTint(color);d.setBounds(0,0,dp(size),dp(size));v.setCompoundDrawables(d,null,null,null);}
  public void onCreate(Bundle b){
   super.onCreate(b);
-  countries=StationInfo.verified();countries.putAll(StationInfo.cached(this));events=Store.events(this);
+  countries=StationInfo.verified();countries.putAll(StationInfo.cached(this));setCalendar(Store.events(this));
   archiveStore=new ArchiveStore(this);reloadArchive();
   buildUi("");refresh();
  }
@@ -153,7 +167,7 @@ public class MainActivity extends Activity {
   filterButton=control("",()->filters());filterButton.setContentDescription(t("filters"));icon(filterButton,R.drawable.ic_filters,CYAN,23);filterButton.setPadding(dp(10),0,0,0);LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(dp(43),dp(42));fp.leftMargin=dp(5);find.addView(filterButton,fp);root.addView(find);
   search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){clearSearch.setVisibility(s.length()==0?View.GONE:View.VISIBLE);h.removeCallbacks(delayedSearch);h.postDelayed(delayedSearch,120);}public void afterTextChanged(Editable e){}});
   LinearLayout header=horizontal();header.setPadding(dp(3),0,dp(3),0);
-  tableHeader(header,t("station"),0.84f);tableHeader(header,"QTH",1.14f);tableHeader(header,"kHz / "+t("mode"),1.28f);tableHeader(header,"UTC",0.98f);if(archiveTab)tableHeader(header,"Target / GC",1.16f);else tableHeader(header,t(completedTab()?"elapsed_since_end":"countdown"),1.16f);
+  tableHeader(header,t("station"),0.84f);tableHeader(header,"QTH",1.14f);tableHeader(header,"kHz / "+t("mode"),1.28f);tableHeader(header,"UTC",0.98f);if(archiveTab)tableHeader(header,"Target / GC",1.16f);else if(completedTab()){TextView elapsedHeader=tableLabel(t("elapsed_since_end"),12,8,true);elapsedHeader.setSingleLine(false);elapsedHeader.setMaxLines(2);weight(header,elapsedHeader,1.16f,dp(34));}else tableHeader(header,t("countdown"),1.16f);
   globalBell=label("");globalBell.setPadding(dp(12),0,0,0);globalBell.setGravity(Gravity.CENTER_VERTICAL);globalBell.setOnClickListener(v->toggleGlobal());globalBell.setOnLongClickListener(v->{showExactAlarmHelp(true);return true;});globalBell.setFocusable(true);header.addView(globalBell,new LinearLayout.LayoutParams(dp(44),dp(34)));globalBell.setVisibility(selectedTab==FUTURE?View.VISIBLE:View.GONE);updateGlobalBell();root.addView(header);
   View rule=new View(this);rule.setBackgroundColor(CYAN);root.addView(rule,new LinearLayout.LayoutParams(-1,dp(2)));
   rows=new ListView(this);rows.setDivider(null);rows.setDividerHeight(0);rows.setCacheColorHint(Color.TRANSPARENT);rows.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));rows.setItemsCanFocus(true);adapter=new RowAdapter();rows.setAdapter(adapter);FrameLayout listFrame=new FrameLayout(this);listFrame.addView(rows,new FrameLayout.LayoutParams(-1,-1));archiveEmpty=label("");archiveEmpty.setGravity(Gravity.CENTER);archiveEmpty.setTextColor(MUTED);archiveEmpty.setVisibility(View.GONE);listFrame.addView(archiveEmpty,new FrameLayout.LayoutParams(-1,-1));root.addView(listFrame,new LinearLayout.LayoutParams(-1,0,1));root.requestFocus();updateClock(Instant.now());render();
@@ -177,7 +191,7 @@ public class MainActivity extends Activity {
   if(!archiveTab){if(!now.isBefore(nextTransition))render();else if(rows!=null){for(int i=0;i<rows.getChildCount();i++){Object tag=rows.getChildAt(i).getTag();if(tag instanceof RowHolder){RowHolder holder=(RowHolder)tag;if(holder.event!=null)setTextIfChanged(holder.cd,displayTimer(holder.event,now));}}}}
   h.postDelayed(this,1000);
  }};
- protected void onStart(){super.onStart();active=true;h.post(tick);}
+ protected void onStart(){super.onStart();active=true;if(!archiveTab)render();h.removeCallbacks(tick);h.post(tick);}
  protected void onStop(){active=false;h.removeCallbacks(tick);super.onStop();}
  protected void onDestroy(){destroyed=true;h.removeCallbacks(delayedSearch);if(archiveStore!=null)archiveStore.close();super.onDestroy();}
  protected void onResume(){super.onResume();requestNotificationPermissionAtLaunch();Store.schedule(this);showExactAlarmHelp(false);}
@@ -200,7 +214,7 @@ public class MainActivity extends Activity {
     HttpURLConnection c=(HttpURLConnection)new URL(base+(token.isEmpty()?"":"&pageToken="+URLEncoder.encode(token,"UTF-8"))).openConnection();
     org.json.JSONObject response;
     try{
-     c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.6.4");
+     c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.6.5");
      int http=c.getResponseCode();if(http!=200)throw new IOException("HTTP "+http);
      response=new org.json.JSONObject(read(c.getInputStream()));
     }finally{c.disconnect();}
@@ -227,8 +241,8 @@ public class MainActivity extends Activity {
     });return;
    }
    runOnUiThread(()->{if(destroyed||generation!=refreshGeneration)return;
-    Store.prefs(this).edit().putString("calendar_json",raw).putLong("last_fetch",System.currentTimeMillis()).apply();
-    events=parsed;invalidateSearchIndex();Store.schedule(this);render();
+    Store.saveCalendar(this,raw,parsed);
+    setCalendar(parsed);invalidateSearchIndex();Store.schedule(this);render();
    });
    Map<String,String> fresh=Collections.emptyMap();
    try{
@@ -324,9 +338,9 @@ public class MainActivity extends Activity {
   h.removeCallbacks(delayedSearch);
   visibleEvents.clear();int total=0,matchingTotal=0;Instant now=Instant.now();nextTransition=Instant.MAX;
   List<QueryTerm> terms=parseQuery(search.getText().toString());
-  for(Store.Event e:archiveTab?archivedEvents:events){
+  for(Store.Event e:archiveTab?archivedEvents:completedTab()?completedOrder:events){
    if(!archiveTab){
-    Instant transition=ScheduleWindow.nextTransition(e.time,e.end,now);
+    Instant transition=ScheduleWindow.nextTransition(e.time,e.end,now,completedTab());
     if(transition.isBefore(nextTransition))nextTransition=transition;
     if(!inScheduleTab(e,now))continue;
    }
@@ -334,7 +348,6 @@ public class MainActivity extends Activity {
    if(matches(e,terms)){visibleEvents.add(e);matchingTotal++;}
 
   }
-  if(completedTab())Collections.reverse(visibleEvents);
   adapter.notifyDataSetChanged();
   int count=visibleEvents.size();long last=Store.prefs(this).getLong("last_fetch",0);
   status.setText(t(archiveTab?"saved_count":completedTab()?"completed_tab":"upcoming")+": "+(total==matchingTotal?String.valueOf(total):matchingTotal+"/"+total));updated.setText(t("updated")+": "+(last==0?"—":hhmm.withZone(utc).format(Instant.ofEpochMilli(last))+" UTC"));
@@ -388,8 +401,8 @@ public class MainActivity extends Activity {
  class RowAdapter extends BaseAdapter {
   public int getCount(){return visibleEvents.size();}
   public Store.Event getItem(int position){return visibleEvents.get(position);}
-  public long getItemId(int position){return archiveTab?archiveEntries.get(getItem(position)).id:position;}
-  @Override public boolean hasStableIds(){return archiveTab;}
+  public long getItemId(int position){Store.Event e=getItem(position);return archiveTab?archiveEntries.get(e).id:calendarRowIds.get(e.key());}
+  @Override public boolean hasStableIds(){return true;}
   public View getView(int position,View convertView,ViewGroup parent){
    RowHolder holder=convertView!=null&&convertView.getTag() instanceof RowHolder?(RowHolder)convertView.getTag():new RowHolder();
    holder.bind(getItem(position),position);return holder.outer;
