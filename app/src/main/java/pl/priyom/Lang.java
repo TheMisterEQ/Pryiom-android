@@ -6,6 +6,12 @@ final class Lang {
  static final String[] NAMES={"🇵🇱 Polski","🇬🇧 English","🇷🇺 Русский","🇩🇪 Deutsch","🇪🇸 Español","🇺🇦 Українська"};
  static final Map<String,String[]> WORDS=new HashMap<>();
  static {
+WORDS.put("quality_status",new String[]{"Poprawność wiadomości","Message validation","Проверка сообщения","Nachrichtenprüfung","Validación del mensaje","Перевірка повідомлення"});
+WORDS.put("quality_good",new String[]{"Zgodna","Valid structure","Соответствует","Struktur korrekt","Estructura válida","Структура правильна"});
+WORDS.put("quality_warning",new String[]{"Niezgodność","Mismatch","Несоответствие","Abweichung","Inconsistencia","Невідповідність"});
+WORDS.put("quality_unknown",new String[]{"Niezweryfikowana","Not verified","Не проверено","Nicht geprüft","Sin verificar","Не перевірено"});
+WORDS.put("quality_no_gc",new String[]{"Brak zadeklarowanego GC.","No declared GC.","GC не указан.","Keine GC angegeben.","GC no indicado.","GC не вказано."});
+WORDS.put("quality_note",new String[]{"Sprawdzana jest struktura, nie poprawność odebranych cyfr.","Checks structure, not the accuracy of received digits.","Проверяется структура, а не точность принятых цифр.","Geprüft wird die Struktur, nicht die Richtigkeit empfangener Ziffern.","Se verifica la estructura, no la exactitud de las cifras recibidas.","Перевіряється структура, а не точність прийнятих цифр."});
 WORDS.put("group_format",new String[]{"Format grup","Group format","Формат групп","Gruppenformat","Formato de grupos","Формат груп"});
 WORDS.put("group_auto",new String[]{"Auto","Auto","Авто","Auto","Auto","Авто"});
 WORDS.put("group_off",new String[]{"Wył.","Off","Выкл.","Aus","Desact.","Вимк."});
