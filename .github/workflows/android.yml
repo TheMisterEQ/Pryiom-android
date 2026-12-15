@@ -62,8 +62,19 @@ jobs:
             curl -fsSL --connect-timeout 8 --max-time 25 --retry 1 "https://priyom.org/number-stations/$p" -o "/tmp/priyom-qth/$p.html" || true
           done
           curl -fsSL --connect-timeout 8 --max-time 25 --retry 1 https://priyom.org/number-stations/operators/polish-11/digital-modes -o /tmp/priyom-qth/variants.html || true
-      - name: QTH regression tests and APK build
-        run: gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
+      - name: Build APK
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+      - name: QTH regression tests (dependency-free Java)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          cls=$(find app/build/intermediates/javac -name StationInfo.class -print -quit)
+          test -n "$cls"
+          classes="${cls%/pl/priyom/StationInfo.class}"
+          mkdir -p /tmp/priyom-tests
+          javac -encoding UTF-8 -cp "$classes:$sdk/platforms/android-35/android.jar" -d /tmp/priyom-tests app/src/test/java/pl/priyom/StationInfoTest.java
+          java -cp "/tmp/priyom-tests:$classes:$sdk/platforms/android-35/android.jar" pl.priyom.StationInfoTest
       - name: Verify APK and prepare release assets
         id: apk
         shell: bash

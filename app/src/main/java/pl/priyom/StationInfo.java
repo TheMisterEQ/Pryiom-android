@@ -1,7 +1,6 @@
 package pl.priyom;
 
 import android.content.Context;
-import org.jsoup.Jsoup;
 import java.io.*;
 import java.net.*;
 import java.util.*;
@@ -46,7 +45,21 @@ final class StationInfo {
   String f=java.math.BigDecimal.valueOf(e.khz).stripTrailingZeros().toPlainString();
   return "http://websdr.ewi.utwente.nl:8901/?tune="+f+mode;
  }
- static String clean(String s){return Jsoup.parseBodyFragment(s).text().replace('\u00a0',' ').replaceAll("\\s+"," ").trim();}
+ static final Pattern HTML_BREAK=Pattern.compile("(?is)<(?:br|/p|/div)\\b[^>]*>");
+ static final Pattern HTML_TAG=Pattern.compile("(?is)<[^>]*>");
+ static final Pattern ENTITY=Pattern.compile("&(#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);");
+ static String clean(String s){
+  String raw=HTML_TAG.matcher(HTML_BREAK.matcher(s).replaceAll(" ")).replaceAll("");
+  Matcher m=ENTITY.matcher(raw);StringBuffer out=new StringBuffer();
+  while(m.find()){
+   String e=m.group(1),value=m.group();
+   switch(e){case "nbsp":case "ensp":case "emsp":case "thinsp":value=" ";break;case "amp":value="&";break;case "lt":value="<";break;case "gt":value=">";break;case "quot":value="\"";break;case "apos":value="'";break;default:
+    try{if(e.startsWith("#")){int cp=e.startsWith("#x")?Integer.parseInt(e.substring(2),16):Integer.parseInt(e.substring(1));if(Character.isValidCodePoint(cp))value=new String(Character.toChars(cp));}}catch(NumberFormatException ignored){}
+   }
+   m.appendReplacement(out,Matcher.quoteReplacement(value));
+  }
+  m.appendTail(out);return out.toString().replace('\u00a0',' ').replaceAll("[\\s\\p{Z}]+"," ").trim();
+ }
  static String countryName(String raw){
   if(raw==null)return "";
   String s=raw.trim().replaceFirst("[*\\s]+$","");
