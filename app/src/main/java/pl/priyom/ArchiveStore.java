@@ -6,6 +6,8 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 /** Local-only user archive. A calendar refresh never writes to this database. */
 final class ArchiveStore extends SQLiteOpenHelper {
@@ -27,6 +29,16 @@ final class ArchiveStore extends SQLiteOpenHelper {
  long insert(ArchiveEntry e){
   ContentValues v=new ContentValues();v.put("event_id",e.event.id);v.put("station",e.event.station);v.put("khz",e.event.khz);v.put("mode",e.event.mode);v.put("description",e.event.desc);v.put("utc_ms",e.event.time.toEpochMilli());v.put("country",e.country);v.put("target",e.target);v.put("gc",e.gc);v.put("message",e.message);
   return getWritableDatabase().insertOrThrow(TABLE,null,v);
+ }
+ /** All entries are validated before this method. A failure rolls back the entire import. */
+ int merge(List<ArchiveEntry> incoming){
+  SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+  try{
+   Set<List<Object>> known=new HashSet<>();for(ArchiveEntry e:load())known.add(ArchiveBackup.identity(e));
+   int added=0;
+   for(ArchiveEntry e:incoming)if(known.add(ArchiveBackup.identity(e))){insert(e);added++;}
+   db.setTransactionSuccessful();return added;
+  }finally{db.endTransaction();}
  }
  void update(ArchiveEntry e){
   ContentValues v=new ContentValues();v.put("target",e.target);v.put("gc",e.gc);v.put("message",e.message);

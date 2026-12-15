@@ -31,6 +31,10 @@ public class MainActivity extends Activity {
  static final int FUTURE=0,COMPLETED=1,ARCHIVE=2;
  int selectedTab=FUTURE;
  ArchiveStore archiveStore;
+ static final int PICK_IMPORT=301,PICK_EXPORT=302;
+ static final java.util.concurrent.atomic.AtomicBoolean backupBusy=new java.util.concurrent.atomic.AtomicBoolean();
+ static final java.util.concurrent.atomic.AtomicLong backupRevision=new java.util.concurrent.atomic.AtomicLong();
+ long seenBackupRevision=-1;
  final List<Store.Event> archivedEvents=new ArrayList<>();
  final Map<Store.Event,ArchiveEntry> archiveEntries=new IdentityHashMap<>();
  static final DateTimeFormatter ARCHIVE_DATE=DateTimeFormatter.ofPattern("dd.MM.yyyy",Locale.ROOT).withZone(ZoneOffset.UTC);
@@ -81,6 +85,7 @@ public class MainActivity extends Activity {
  void icon(TextView v,int id,int color,int size){Drawable d=getDrawable(id).mutate();d.setTint(color);d.setBounds(0,0,dp(size),dp(size));v.setCompoundDrawables(d,null,null,null);}
  public void onCreate(Bundle b){
   super.onCreate(b);
+  if(b!=null)selectedTab=Math.max(FUTURE,Math.min(ARCHIVE,b.getInt("selected_tab",FUTURE)));
   countries=StationInfo.verified();countries.putAll(StationInfo.cached(this));setCalendar(Store.events(this));
   archiveStore=new ArchiveStore(this);reloadArchive();
   for(int i=0;i<pages.length;i++)pages[i]=new Page(i);
@@ -88,11 +93,61 @@ public class MainActivity extends Activity {
  }
  void reloadArchive(){
   try{
-   List<ArchiveEntry> loaded=archiveStore.load();
+   long revision=backupRevision.get();List<ArchiveEntry> loaded=archiveStore.load();
    for(Store.Event e:archivedEvents){searchIndex.remove(e);utcTimes.remove(e);}
    archivedEvents.clear();archiveEntries.clear();
    for(ArchiveEntry entry:loaded){archivedEvents.add(entry.event);archiveEntries.put(entry.event,entry);}
+   seenBackupRevision=revision;
   }catch(RuntimeException ex){Toast.makeText(this,t("archive_error"),Toast.LENGTH_LONG).show();}
+ }
+ void updateBackupState(){
+  if(pages[ARCHIVE]==null)return;
+  pages[ARCHIVE].updateBackupButtons();
+  if(seenBackupRevision!=backupRevision.get()){reloadArchive();pages[ARCHIVE].render();}
+ }
+ void pickArchiveFile(boolean export){
+  if(backupBusy.get())return;hideKeyboard();
+  Intent i=new Intent(export?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT);
+  i.addCategory(Intent.CATEGORY_OPENABLE);
+  i.setType(export?"application/octet-stream":"*/*");
+  if(export)i.putExtra(Intent.EXTRA_TITLE,"Priyom-archive-"+LocalDate.now(ZoneOffset.UTC)+".priyom");
+  try{startActivityForResult(i,export?PICK_EXPORT:PICK_IMPORT);}
+  catch(ActivityNotFoundException ex){Toast.makeText(this,t("backup_picker_error"),Toast.LENGTH_LONG).show();}
+ }
+ @Override protected void onSaveInstanceState(Bundle out){out.putInt("selected_tab",selectedTab);super.onSaveInstanceState(out);}
+ @Override protected void onActivityResult(int request,int result,Intent data){
+  super.onActivityResult(request,result,data);
+  if((request!=PICK_IMPORT&&request!=PICK_EXPORT)||result!=RESULT_OK||data==null||data.getData()==null)return;
+  if(!backupBusy.compareAndSet(false,true))return;
+  final Uri uri=data.getData();final boolean exporting=request==PICK_EXPORT;final Context app=getApplicationContext();
+  updateBackupState();Toast.makeText(this,t("backup_working"),Toast.LENGTH_SHORT).show();
+  new Thread(()->{
+   int count=0,skipped=0;boolean ok=false;
+   ArchiveStore local=new ArchiveStore(app);
+   try{
+    if(exporting){
+     List<ArchiveEntry> entries=local.load();
+     try(OutputStream out=app.getContentResolver().openOutputStream(uri,"wt")){
+      if(out==null)throw new IOException("No output stream");ArchiveBackup.write(out,entries);
+     }
+     count=entries.size();
+    }else{
+     List<ArchiveEntry> entries;
+     try(InputStream in=app.getContentResolver().openInputStream(uri)){
+      if(in==null)throw new IOException("No input stream");entries=ArchiveBackup.read(in);
+     }
+     count=local.merge(entries);skipped=entries.size()-count;backupRevision.incrementAndGet();
+    }
+    ok=true;
+   }catch(Exception ex){android.util.Log.w("PriyomArchive","Archive backup operation failed",ex);}
+   finally{try{local.close();}finally{backupBusy.set(false);}}
+   final int added=count,duplicates=skipped;final boolean success=ok;
+   runOnUiThread(()->{
+    if(destroyed)return;updateBackupState();
+    String message=!success?t(exporting?"backup_export_error":"backup_import_error"):exporting?t("backup_exported")+": "+added:t("backup_imported")+": "+added+" • "+t("backup_skipped")+": "+duplicates;
+    Toast.makeText(this,message,Toast.LENGTH_LONG).show();
+   });
+  },"Priyom-archive-backup").start();
  }
  void switchTab(int next){
   if(next<FUTURE||next>ARCHIVE||pager==null)return;
@@ -164,12 +219,12 @@ public class MainActivity extends Activity {
  void updateClock(Instant now){ZoneId current=ZoneId.systemDefault();if(!current.equals(clockZone)){clockZone=current;localClockFormat=CLOCK_FMT.withZone(current);}setTextIfChanged(clock,"UTC "+UTC_CLOCK_FMT.format(now));setTextIfChanged(localClock,"LOCAL "+localClockFormat.format(now));}
  void setTextIfChanged(TextView v,String s){if(!TextUtils.equals(v.getText(),s))v.setText(s);}
  final Runnable tick=new Runnable(){public void run(){
-  if(!active)return;Instant now=Instant.now();updateClock(now);
+  if(!active)return;Instant now=Instant.now();updateClock(now);updateBackupState();
   for(Page page:pages){if(page==null||page.archiveTab)continue;if(!now.isBefore(page.nextTransition))page.render();
    if(pager==null||pager.isPageVisible(page.kind))page.updateTimers(now);}
   h.postDelayed(this,1000);
  }};
- protected void onStart(){super.onStart();active=true;renderAll();h.removeCallbacks(tick);h.post(tick);}
+ protected void onStart(){super.onStart();active=true;updateBackupState();renderAll();h.removeCallbacks(tick);h.post(tick);}
  protected void onStop(){active=false;h.removeCallbacks(tick);if(pager!=null)pager.finishMotion();super.onStop();}
  protected void onDestroy(){destroyed=true;h.removeCallbacksAndMessages(null);if(pager!=null)pager.dispose();if(archiveStore!=null)archiveStore.close();super.onDestroy();}
  protected void onResume(){super.onResume();requestNotificationPermissionAtLaunch();Store.schedule(this);showExactAlarmHelp(false);}
@@ -187,7 +242,7 @@ public class MainActivity extends Activity {
   HttpURLConnection c=(HttpURLConnection)new URL(ScheduleWindow.calendarUrl(Instant.now())).openConnection();
   try{
    c.setConnectTimeout(15000);c.setReadTimeout(20000);
-   c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.6.8");
+   c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.6.9");
    int http=c.getResponseCode();if(http!=200)throw new IOException("HTTP "+http);
    return read(c.getInputStream());
   }finally{c.disconnect();}
@@ -262,7 +317,7 @@ public class MainActivity extends Activity {
   final int kind;
   final boolean archiveTab;
   LinearLayout view;
-  ListView rows; RowAdapter adapter; TextView refreshButton,filterButton,globalBell,archiveEmpty; EditText search;
+  ListView rows; RowAdapter adapter; TextView refreshButton,filterButton,globalBell,archiveEmpty,importButton,exportButton; EditText search;
   String fStation="",fCountry="",fMode="",fMin="",fMax="",fFrom="",fTo="",fTarget="",fGc="";
   int fAlarm=0,total=0,matchingTotal=0;
   final List<Store.Event> visibleEvents=new ArrayList<>();
@@ -274,6 +329,10 @@ public class MainActivity extends Activity {
   void updateTimers(Instant now){
    if(archiveTab||rows==null)return;
    for(int i=0;i<rows.getChildCount();i++){Object tag=rows.getChildAt(i).getTag();if(tag instanceof RowHolder){RowHolder holder=(RowHolder)tag;if(holder.event!=null)setTextIfChanged(holder.cd,displayTimer(holder.event,now));}}
+  }
+  void updateBackupButtons(){
+   if(importButton==null||exportButton==null)return;boolean enabled=!backupBusy.get();
+   if(importButton.isEnabled()!=enabled){importButton.setEnabled(enabled);exportButton.setEnabled(enabled);importButton.setAlpha(enabled?1f:0.45f);exportButton.setAlpha(enabled?1f:0.45f);}
   }
   LinearLayout build(){
    String query=search==null?"":search.getText().toString();
@@ -298,7 +357,14 @@ public class MainActivity extends Activity {
   tableHeader(header,t("station"),0.84f);tableHeader(header,"QTH",1.14f);tableHeader(header,"kHz / "+t("mode"),1.28f);tableHeader(header,"UTC",0.98f);if(archiveTab)tableHeader(header,"Target / GC",1.16f);else if(completedTab()){TextView elapsedHeader=tableLabel(t("elapsed_since_end"),12,8,true);elapsedHeader.setSingleLine(false);elapsedHeader.setMaxLines(2);weight(header,elapsedHeader,1.16f,dp(34));}else tableHeader(header,t("countdown"),1.16f);
   if(kind==FUTURE){globalBell=label("");globalBell.setPadding(dp(12),0,0,0);globalBell.setGravity(Gravity.CENTER_VERTICAL);globalBell.setOnClickListener(v->toggleGlobal());globalBell.setOnLongClickListener(v->{showExactAlarmHelp(true);return true;});globalBell.setFocusable(true);header.addView(globalBell,new LinearLayout.LayoutParams(dp(44),dp(34)));updateGlobalBell();}root.addView(header);
   View rule=new View(MainActivity.this);rule.setBackgroundColor(CYAN);root.addView(rule,new LinearLayout.LayoutParams(-1,dp(2)));
-  rows=new ListView(MainActivity.this);rows.setDivider(null);rows.setDividerHeight(0);rows.setCacheColorHint(Color.TRANSPARENT);rows.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));rows.setItemsCanFocus(true);adapter=new RowAdapter();rows.setAdapter(adapter);FrameLayout listFrame=new FrameLayout(MainActivity.this);listFrame.addView(rows,new FrameLayout.LayoutParams(-1,-1));archiveEmpty=label("");archiveEmpty.setGravity(Gravity.CENTER);archiveEmpty.setTextColor(MUTED);archiveEmpty.setVisibility(View.GONE);listFrame.addView(archiveEmpty,new FrameLayout.LayoutParams(-1,-1));root.addView(listFrame,new LinearLayout.LayoutParams(-1,0,1));view=root;render();
+  rows=new ListView(MainActivity.this);rows.setDivider(null);rows.setDividerHeight(0);rows.setCacheColorHint(Color.TRANSPARENT);rows.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));rows.setItemsCanFocus(true);adapter=new RowAdapter();rows.setAdapter(adapter);FrameLayout listFrame=new FrameLayout(MainActivity.this);listFrame.addView(rows,new FrameLayout.LayoutParams(-1,-1));archiveEmpty=label("");archiveEmpty.setGravity(Gravity.CENTER);archiveEmpty.setTextColor(MUTED);archiveEmpty.setVisibility(View.GONE);listFrame.addView(archiveEmpty,new FrameLayout.LayoutParams(-1,-1));root.addView(listFrame,new LinearLayout.LayoutParams(-1,0,1));
+  if(archiveTab){
+   LinearLayout footer=horizontal();footer.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);footer.setPadding(0,dp(5),dp(3),dp(3));
+   importButton=control(t("backup_import"),()->pickArchiveFile(false));exportButton=control(t("backup_export"),()->pickArchiveFile(true));
+   for(TextView button:new TextView[]{importButton,exportButton}){fit(button,13,9);button.setFocusable(true);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(104),dp(44));bp.leftMargin=dp(6);footer.addView(button,bp);}
+   root.addView(footer,new LinearLayout.LayoutParams(-1,dp(54)));updateBackupButtons();
+  }
+  view=root;render();
   if(adapter.getCount()>0)rows.setSelectionFromTop(Math.min(previousPosition,adapter.getCount()-1),previousOffset);
   return root;
  }

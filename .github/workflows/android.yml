@@ -108,6 +108,8 @@ jobs:
           java -cp "/tmp/priyom-tests:$classes:$sdk/platforms/android-35/android.jar" pl.priyom.StationInfoTest
           javac -encoding UTF-8 -cp "$classes:$sdk/platforms/android-35/android.jar" -d /tmp/priyom-tests app/src/test/java/pl/priyom/ArchiveEntryTest.java
           java -cp "/tmp/priyom-tests:$classes:$sdk/platforms/android-35/android.jar" pl.priyom.ArchiveEntryTest
+          javac -encoding UTF-8 -cp "$classes:$sdk/platforms/android-35/android.jar" -d /tmp/priyom-tests app/src/test/java/pl/priyom/ArchiveBackupTest.java
+          java -cp "/tmp/priyom-tests:$classes:$sdk/platforms/android-35/android.jar" pl.priyom.ArchiveBackupTest
           javac -encoding UTF-8 -cp "$classes:$sdk/platforms/android-35/android.jar" -d /tmp/priyom-tests app/src/test/java/pl/priyom/ScheduleWindowTest.java
           java -cp "/tmp/priyom-tests:$classes:$sdk/platforms/android-35/android.jar" pl.priyom.ScheduleWindowTest
           javac -encoding UTF-8 -cp "$classes:$sdk/platforms/android-35/android.jar" -d /tmp/priyom-tests app/src/test/java/pl/priyom/PagerMotionTest.java
@@ -152,6 +154,7 @@ jobs:
           cat > /tmp/release-notes.md <<'NOTES'
           Android APK for the independent Priyom project.
 
+          - Archive Import and Export buttons, portable .priyom backups via Android's system file picker, validated checksum and transactional duplicate-safe merge. No extra storage permissions.
           - Android 8.0 (API 26) or newer; unchanged package ID pl.priyom.
           - Upcoming, Completed and Archive tabs with interactive finger-following horizontal transitions, animated taps, cancelled-drag snap-back and fixed header. Pages retain independent search, filters and scroll position; no full screen rebuild on tab change.
           - Manual archiving from both calendar tabs; optimized row allocation, correct recycled-row timer binding, cached event labels/keys and clock formatters. Calendar downloads update calendar pages only; archive search caches are retained.

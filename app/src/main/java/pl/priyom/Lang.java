@@ -6,6 +6,15 @@ final class Lang {
  static final String[] NAMES={"🇵🇱 Polski","🇬🇧 English","🇷🇺 Русский","🇩🇪 Deutsch","🇪🇸 Español","🇺🇦 Українська"};
  static final Map<String,String[]> WORDS=new HashMap<>();
  static {
+WORDS.put("backup_import",new String[]{"Importuj","Import","Импорт","Importieren","Importar","Імпортувати"});
+WORDS.put("backup_export",new String[]{"Eksportuj","Export","Экспорт","Exportieren","Exportar","Експортувати"});
+WORDS.put("backup_working",new String[]{"Przetwarzanie archiwum…","Processing archive…","Обработка архива…","Archiv wird verarbeitet…","Procesando archivo…","Обробка архіву…"});
+WORDS.put("backup_imported",new String[]{"Zaimportowano","Imported","Импортировано","Importiert","Importadas","Імпортовано"});
+WORDS.put("backup_exported",new String[]{"Wyeksportowano wpisów","Entries exported","Экспортировано записей","Einträge exportiert","Entradas exportadas","Експортовано записів"});
+WORDS.put("backup_skipped",new String[]{"Pominięto duplikaty","Duplicates skipped","Пропущено дубликатов","Duplikate übersprungen","Duplicados omitidos","Пропущено дублікатів"});
+WORDS.put("backup_picker_error",new String[]{"Brak systemowego wyboru pliku","No system file picker","Нет системного выбора файла","Keine Dateiauswahl verfügbar","Selector de archivos no disponible","Немає системного вибору файлу"});
+WORDS.put("backup_import_error",new String[]{"Nie udało się zaimportować. Archiwum pozostaje bez zmian.","Import failed. Archive unchanged.","Ошибка импорта. Архив не изменён.","Import fehlgeschlagen. Archiv unverändert.","Error de importación. Archivo sin cambios.","Помилка імпорту. Архів не змінено."});
+WORDS.put("backup_export_error",new String[]{"Nie udało się zapisać kopii archiwum","Could not save archive backup","Не удалось сохранить копию архива","Archivsicherung fehlgeschlagen","No se pudo guardar la copia","Не вдалося зберегти копію архіву"});
 WORDS.put("elapsed_since_end",new String[]{"Czas od zakończenia","Time since end","Время после конца","Zeit seit Ende","Tiempo desde el fin","Час після завершення"});
 WORDS.put("future_tab",new String[]{"Przyszłe","Upcoming","Будущие","Bevorstehend","Próximas","Майбутні"});
 WORDS.put("completed_tab",new String[]{"Zakończone","Completed","Завершённые","Beendet","Finalizadas","Завершені"});
