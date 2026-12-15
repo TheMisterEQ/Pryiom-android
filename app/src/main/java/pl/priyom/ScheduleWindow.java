@@ -5,7 +5,7 @@ import java.time.ZoneOffset;
 
 /** Visibility policy for scheduled starts, not a claim about actual broadcast duration. */
 final class ScheduleWindow {
- static final int DEFAULT_MINUTES=60;
+ static final int DEFAULT_MINUTES=30;
  static final int[] OPTIONS={15,30,60,120,360,1440};
  static int validated(int minutes){
   for(int option:OPTIONS)if(option==minutes)return minutes;
@@ -14,7 +14,7 @@ final class ScheduleWindow {
  static int selection(int minutes){
   int value=validated(minutes);
   for(int i=0;i<OPTIONS.length;i++)if(OPTIONS[i]==value)return i;
-  return 2;
+  return 1;
  }
  static boolean started(Instant start,Instant now){return !start.isAfter(now);}
  static Instant expiry(Instant start,int minutes){return start.plusSeconds(validated(minutes)*60L);}

@@ -199,7 +199,7 @@ public class MainActivity extends Activity {
    try{
     c=(HttpURLConnection)new URL(Store.url()).openConnection();
     c.setConnectTimeout(15000);c.setReadTimeout(20000);
-    c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.7");
+    c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.6.2");
     int http=c.getResponseCode();if(http!=200)throw new IOException("HTTP "+http);
     raw=read(c.getInputStream());parsed=Store.parse(raw);
    }catch(Exception e){

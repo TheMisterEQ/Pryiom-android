@@ -5,8 +5,8 @@ public final class ScheduleWindowTest {
  static void eq(Object expected,Object actual){if(!Objects.equals(expected,actual))throw new AssertionError("Expected "+expected+" got "+actual);}
  public static void main(String[] args){
   Instant start=Instant.parse("2026-12-15T23:50:00Z"),before=start.minusMillis(1);
-  eq(60,ScheduleWindow.DEFAULT_MINUTES);
-  eq(60,ScheduleWindow.validated(-1));eq(60,ScheduleWindow.validated(61));
+  eq(30,ScheduleWindow.DEFAULT_MINUTES);eq(1,ScheduleWindow.selection(-1));
+  eq(30,ScheduleWindow.validated(-1));eq(30,ScheduleWindow.validated(61));
   eq(false,ScheduleWindow.started(start,before));eq(true,ScheduleWindow.started(start,start));
   eq(1L,ScheduleWindow.secondsUntil(start,before));eq(0L,ScheduleWindow.secondsUntil(start,start));
   for(int i=0;i<ScheduleWindow.OPTIONS.length;i++){
