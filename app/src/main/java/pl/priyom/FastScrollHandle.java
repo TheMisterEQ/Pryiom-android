@@ -26,7 +26,7 @@ final class FastScrollHandle extends View implements AbsListView.OnScrollListene
    default:return dragging;
   }
  }
- private void move(float y){int max=Math.max(0,total-visible);int pos=Math.round(Math.max(0,Math.min(1,(y-grab)/Math.max(1,range())))*max);if(pos!=first){list.setSelectionFromTop(pos,0);first=pos;invalidate();}}
+ private void move(float y){int count=list.getCount();if(count==0){syncFromList();return;}int max=Math.max(0,count-visible);int pos=TableGeometry.safePosition(Math.round(Math.max(0,Math.min(1,(y-grab)/Math.max(1,range())))*max),count);if(pos>=0&&pos!=first){list.setSelectionFromTop(pos,0);first=pos;invalidate();}}
  @Override public boolean performClick(){super.performClick();return true;}
  @Override public void onScrollStateChanged(AbsListView view,int state){invalidate();}
  @Override public void onScroll(AbsListView view,int first,int visible,int total){this.first=first;this.visible=visible;this.total=total;invalidate();}

@@ -7,5 +7,11 @@ final class TableGeometry {
  static int actionSlot(boolean landscape){return actionSize(landscape)+2*ACTION_MARGIN_DP;}
  static int headerHeight(boolean landscape){return landscape?26:34;}
  static int contentHeight(boolean landscape){return landscape?38:49;}
+ /** A list with zero results has no selectable position, even while Android retains its old layout. */
+ static int safePosition(int requested,int count){return requested<0||count<=0?-1:Math.min(requested,count-1);}
+ static int topButtonSize(boolean landscape,boolean narrow){return landscape?30:narrow?34:38;}
+ static float clockWeight(boolean narrow){return narrow?1.08f:0.91f;}
+ static float languageWeight(boolean narrow){return narrow?0.88f:1.08f;}
+ static float statsWeight(boolean narrow){return 1.25f;}
  private TableGeometry(){}
 }
