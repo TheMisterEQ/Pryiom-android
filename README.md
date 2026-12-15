@@ -1,4 +1,4 @@
-# Priyom++ for Android
+# Priyom for Android
 
 Independent Android companion for radio listeners following numbers-station transmission schedules from [Priyom.org](https://priyom.org/). Not affiliated with Priyom.org.
 
@@ -17,7 +17,8 @@ Independent Android companion for radio listeners following numbers-station tran
 - Optional per-transmission and per-station reminders with multiple selectable times: 60, 30, 15, 5 minutes before or at start; no default reminders.
 - Global notification switch in the table header (yellow when enabled, gray when disabled; enabled by default). Muting cancels scheduled reminders without clearing station or event preferences. Unmuting schedules future reminders again.
 - Recycled table rows, cached search index and debounced search; only visible countdowns are updated each second.
-- Last successful schedule cached locally and retained if a download fails.
+- Last successful schedule cached locally and retained if a download fails; errors appear in a transient Toast, with no status banner below the artwork.
+- Bold UTC time above the smaller date.
 - Previously scheduled notifications can operate while the app is closed, subject to Android permissions. Launching a new app activity refreshes the schedule; no continuous background network refresh is implemented.
 - UTC and device-local clocks, with upcoming count and last update in a compact two-line header.
 - Six UI and notification languages: English, Russian, Ukrainian, German, Spanish and Polish; persistent drop-down selection.
@@ -26,9 +27,13 @@ Independent Android companion for radio listeners following numbers-station tran
 - QTH search accepts country codes and localized country names. Country names also appear below their flags in the schedule table.
 - Center-cropped, higher-resolution banner and balanced table columns for improved phone readability.
 
+## QTH catalogue
+
+All six catalogue categories, operator entries and documented Polish 11 digital variants are covered by a reviewed fallback snapshot (2026-12-15). Live catalogue data takes precedence; unknown or historical countries without current ISO flags are shown with a dash, not a guessed modern flag. Source: [Priyom.org](https://priyom.org/number-stations), CC BY-NC-SA 4.0. Flags represent the catalogue country, not necessarily the transmitter site.
+
 ## Installation
 
-Android 8.0 (API 26) or newer. Download the APK from Releases and install manually. Grant notifications using the standard Android permission dialog when setting a reminder. Android 13+ uses the normal exact-alarm permission for the transmission calendar; Android 12 uses approximate alarms unless the user optionally enables exact alarms from the notice. Approximate alarms can be delayed by Android. CI debug signing is used; if Android rejects an update due to a different signing key, uninstalling the old build may be necessary and will clear its local settings.
+Android 8.0 (API 26) or newer. Download the APK from Releases and install manually. Grant notifications using the standard Android permission dialog when setting a reminder. Android 13+ uses the normal exact-alarm permission for the transmission calendar; Android 12 uses approximate alarms unless the user optionally enables exact alarms from the notice. Approximate alarms can be delayed by Android. Version 1.5.0 changes the application ID to `pl.priyom`; Android treats it as a new app and old data and alarms are not migrated. Remove the old app after configuring the new one to avoid duplicate notifications. Long-press the global bell for optional exact-alarm settings. CI debug signing is used; if Android rejects an update due to a different signing key, uninstalling the old build may be necessary and will clear its local settings.
 
 ## Build
 

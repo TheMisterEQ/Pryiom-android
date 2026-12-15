@@ -1,7 +1,7 @@
-package pl.priyomplus;
+package pl.priyom;
 
 import android.content.Context;
-import android.text.Html;
+import org.jsoup.Jsoup;
 import java.io.*;
 import java.net.*;
 import java.util.*;
@@ -17,14 +17,19 @@ final class StationInfo {
  static final Pattern ROW=Pattern.compile("(?is)<tr\\b[^>]*>(.*?)</tr\\s*>");
  static final Pattern CELL=Pattern.compile("(?is)<t[dh]\\b[^>]*>(.*?)</t[dh]\\s*>");
  static final Pattern ID=Pattern.compile("(?:[A-Z][A-Z0-9]*\\d[A-Z0-9]*|X[A-Z]{1,3})",Pattern.CASE_INSENSITIVE);
- static final Map<String,String> CODES=new ConcurrentHashMap<>();
+ static final Map<String,String> CODES=new HashMap<>();
+ static final Map<String,String> NAMES=new HashMap<>();
+ static final Map<String,String> FLAGS=new ConcurrentHashMap<>();
  static {
   String[] pairs={"Poland:PL","Russia:RU","Ukraine:UA","United States:US","United Kingdom:GB","United Kingdom(?):GB","Czechia:CZ","Germany:DE","Austria:AT","Romania:RO","Taiwan:TW","China:CN","North Korea:KP","South Korea:KR","Vietnam:VN","Egypt:EG","Cuba:CU","Israel:IL","Bulgaria:BG","Sweden:SE","France:FR","Spain:ES","Italy:IT","Belarus:BY","Serbia:RS","Czech Republic:CZ","Moldova:MD","Hungary:HU","Australia:AU","Canada:CA","Iran:IR","India:IN","Turkey:TR","Japan:JP","Slovakia:SK","Lithuania:LT","Latvia:LV","Estonia:EE"};
   for(String p:pairs){String[] s=p.split(":");CODES.put(s[0],s[1]);}
   for(String iso:Locale.getISOCountries())CODES.putIfAbsent(new Locale("",iso).getDisplayCountry(Locale.ENGLISH),iso);
+  for(String name:CODES.keySet())NAMES.put(name.toLowerCase(Locale.ROOT),name);
+  NAMES.put("czech republic","Czechia");NAMES.put("czechia","Czechia");
+  for(String historical:new String[]{"Czechoslovakia","Soviet Union","Yugoslavia","East Germany"})NAMES.put(historical.toLowerCase(Locale.ROOT),historical);
  }
- static String code(String country){return country==null?"":CODES.getOrDefault(country.replaceAll("\\s*\\(\\?\\)$",""),"");}
- static String flag(String country){String c=code(country);if(c.length()!=2)return "–";return new String(Character.toChars(0x1f1e6+c.charAt(0)-'A'))+new String(Character.toChars(0x1f1e6+c.charAt(1)-'A'));}
+ static String code(String country){String canonical=countryName(country);return CODES.getOrDefault(canonical.replace(" (?)",""),"");}
+ static String flag(String country){String c=code(country);if(c.length()!=2)return "–";return FLAGS.computeIfAbsent(c,k->new String(Character.toChars(0x1f1e6+k.charAt(0)-'A'))+new String(Character.toChars(0x1f1e6+k.charAt(1)-'A')));}
  static Map<String,String> cached(Context c){Map<String,String> out=new HashMap<>();try{JSONObject j=new JSONObject(Store.prefs(c).getString("qth_json","{}"));Iterator<String> keys=j.keys();while(keys.hasNext()){String k=keys.next();out.put(k.toUpperCase(Locale.ROOT),j.getString(k));}}catch(Exception ignored){}return out;}
  static void save(Context c,Map<String,String> values){Store.prefs(c).edit().putString("qth_json",new JSONObject(values).toString()).apply();}
  static String stationUrl(String station,boolean schedule){
@@ -41,19 +46,15 @@ final class StationInfo {
   String f=java.math.BigDecimal.valueOf(e.khz).stripTrailingZeros().toPlainString();
   return "http://websdr.ewi.utwente.nl:8901/?tune="+f+mode;
  }
- static String clean(String s){return Html.fromHtml(s.replaceAll("(?i)<br\\s*/?>"," "),Html.FROM_HTML_MODE_LEGACY).toString().replace('\u00a0',' ').replaceAll("\\s+"," ").trim();}
-
+ static String clean(String s){return Jsoup.parseBodyFragment(s).text().replace('\u00a0',' ').replaceAll("\\s+"," ").trim();}
  static String countryName(String raw){
   if(raw==null)return "";
   String s=raw.trim().replaceFirst("[*\\s]+$","");
-  if(s.isEmpty()||s.equals("?")||s.equalsIgnoreCase("unknown"))return "";
+  boolean uncertain=s.endsWith("(?)");
   String plain=s.replaceFirst("\\s*\\(\\?\\)$","").trim();
-  for(String name:CODES.keySet())if(name.equalsIgnoreCase(plain))return name+(s.endsWith("(?)")&&!name.endsWith("(?)")?" (?)":"");
-  for(String iso:Locale.getISOCountries()){
-   String name=new Locale("",iso).getDisplayCountry(Locale.ENGLISH);
-   if(name.equalsIgnoreCase(plain)){CODES.putIfAbsent(name,iso);return name+(s.endsWith("(?)")?" (?)":"");}
-  }
-  return "";
+  if(plain.startsWith("East Germany ("))plain="East Germany";
+  String canonical=NAMES.getOrDefault(plain.toLowerCase(Locale.ROOT),"");
+  return canonical.isEmpty()?"":canonical+(uncertain?" (?)":"");
  }
  static final Pattern SPAN=Pattern.compile("(?i)\\b(rowspan|colspan)\\s*=\\s*[\"']?(\\d+)");
  static final Pattern RAW_CELL=Pattern.compile("(?is)<t[dh]\\b([^>]*)>(.*?)</t[dh]\\s*>");
@@ -101,7 +102,7 @@ final class StationInfo {
  static String html(String url){
   HttpURLConnection c=null;
   try{
-   c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(7000);c.setReadTimeout(7000);c.setRequestProperty("User-Agent","PriyomPlus-Android/1.4.4");
+   c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(7000);c.setReadTimeout(7000);c.setRequestProperty("User-Agent","Priyom-Android/1.5.0");
    if(c.getResponseCode()!=200)return "";
    try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
     byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){out.write(b,0,n);if(out.size()>2*1024*1024)return "";}return out.toString("UTF-8");
@@ -113,7 +114,7 @@ final class StationInfo {
   Matcher tables=TABLE.matcher(html);while(tables.find())for(List<String> row:logicalRows(tables.group(1))){
    if(row.size()<2||!(row.get(0).equalsIgnoreCase("Location")||row.get(0).equalsIgnoreCase("Country")))continue;
    String value=row.get(1);String direct=countryName(value);if(!direct.isEmpty())return direct;
-   Set<String> names=new LinkedHashSet<>(CODES.keySet());for(String iso:Locale.getISOCountries())names.add(new Locale("",iso).getDisplayCountry(Locale.ENGLISH));
+   Set<String> names=new LinkedHashSet<>(NAMES.values());
    List<String> ordered=new ArrayList<>(names);ordered.sort(Comparator.comparingInt(String::length).reversed());
    Set<String> hits=new LinkedHashSet<>();String remaining=value;for(String name:ordered){Pattern p=Pattern.compile("(?i)(?<![\\p{L}])"+Pattern.quote(name)+"(?![\\p{L}])");if(p.matcher(remaining).find()){String known=countryName(name);if(!known.isEmpty())hits.add(known);remaining=p.matcher(remaining).replaceAll(" ");}}
    if(hits.size()==1)return hits.iterator().next();
@@ -126,14 +127,36 @@ final class StationInfo {
    for(List<String> row:rows){if(row.isEmpty())continue;String first=row.get(0);if(first.equalsIgnoreCase("Variant")){variant=true;continue;}if(variant&&ID.matcher(first).matches())out.put(key(first),country);}
   }return out;
  }
- // Verified fallback for explicitly documented variants, not a generic prefix guess.
- // https://priyom.org/number-stations/slavic/s11a
- // https://priyom.org/number-stations/operators/polish-11/digital-modes
- // https://priyom.org/number-stations/digital/
+ // Reviewed factual station/country assignments, Priyom.org 2026-12-15.
+ // Source: six category tables, operator index and Polish 11 variants.
+ // Live data overrides these fallback values. Source attribution in README.
  static Map<String,String> verified(){
   Map<String,String> out=new LinkedHashMap<>();
-  for(String id:new String[]{"S11A","F03F","F03I","F03J","F03L","P03E","P03F","P03G","P03H","P03I","P03J","P03K","P03L"})out.put(id,"Poland");
-  out.put("F06A","Russia");return out;
+  for(String id:"E07 E06 E07A E17 G06 G07 G07A S06 S06C S07 S25 S21 V07 V06 V07F V23 M01 M01A M12 M14 M01B M45 F01 F06 F06A F07 P07 XPA XPA2 XPB XP XPH E20".split(" "))out.put(id,"Russia");
+  for(String id:"E11 E23 G02 G02A G10 G11 S11A S11 S26 M03 M03A M03B M03C M03D M03E M03F M04 F03 P03 F11 F03F F03I F03J F03L P03E P03F P03G P03H P03I P03J P03K P03L".split(" "))out.put(id,"Poland");
+  for(String id:"E25 E25A E25B V08".split(" "))out.put(id,"Egypt");
+  for(String id:"E03 E03A".split(" "))out.put(id,"United Kingdom");
+  for(String id:"M05".split(" "))out.put(id,"United Kingdom (?)");
+  for(String id:"E05 E14 E21 G05 G05A V05 V05A V14 V32".split(" "))out.put(id,"United States");
+  for(String id:"E10".split(" "))out.put(id,"Israel");
+  for(String id:"E12 G12 V12 V18 M02".split(" "))out.put(id,"Austria");
+  for(String id:"E13 E16 G13 G14 G14A G15 G15A G16".split(" "))out.put(id,"Germany");
+  for(String id:"E17Z S06S".split(" "))out.put(id,"Ukraine");
+  for(String id:"E18 G22 S02 S02A S02C S02D S04 M13 M13A M13B M13C M13D M13E".split(" "))out.put(id,"Bulgaria");
+  for(String id:"G01 M23".split(" "))out.put(id,"France");
+  for(String id:"G03 G08 G08A G08B".split(" "))out.put(id,"East Germany");
+  for(String id:"G04 M29 M29A".split(" "))out.put(id,"Hungary");
+  for(String id:"G18 S05 S05A S10 S10A S10B M06A M10C".split(" "))out.put(id,"Czechoslovakia");
+  for(String id:"S03 S05B S10D S17A S17B S17C S31 M06 M07 M10 M39".split(" "))out.put(id,"Czechia");
+  for(String id:"S06A".split(" "))out.put(id,"Soviet Union");
+  for(String id:"S08".split(" "))out.put(id,"Yugoslavia");
+  for(String id:"V13".split(" "))out.put(id,"Taiwan");
+  for(String id:"V28 V15 M40".split(" "))out.put(id,"North Korea");
+  for(String id:"V01".split(" "))out.put(id,"Romania");
+  for(String id:"V02 V02A V20 M08 M08A HM01 SK01".split(" "))out.put(id,"Cuba");
+  for(String id:"V24 M94".split(" "))out.put(id,"South Korea");
+  for(String id:"V30 M97".split(" "))out.put(id,"Vietnam");
+  return out;
  }
  static Map<String,String> page(String name){return parse(html(BASE+name),name.equals("operators"));}
  static Map<String,String> download(Set<String> stations,Map<String,String> cached){
@@ -141,9 +164,10 @@ final class StationInfo {
   try{
    List<Future<Map<String,String>>> jobs=new ArrayList<>();for(String p:PAGES)jobs.add(pool.submit(()->page(p)));
    Future<Map<String,String>> polish=pool.submit(()->variants(html(BASE+"operators/polish-11/digital-modes")));
-   for(int i=0;i<jobs.size();i++)try{Map<String,String> values=jobs.get(i).get(20,TimeUnit.SECONDS);if(i==PAGES.length-1){for(Map.Entry<String,String> e:values.entrySet())out.putIfAbsent(e.getKey(),e.getValue());}else out.putAll(values);}catch(Exception ignored){}
-   try{out.putAll(polish.get(20,TimeUnit.SECONDS));}catch(Exception ignored){}
-   for(Map.Entry<String,String> e:verified().entrySet())out.putIfAbsent(e.getKey(),e.getValue());
+   long catalogDeadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(25);
+   for(int i=0;i<jobs.size();i++)try{Map<String,String> values=jobs.get(i).get(Math.max(0,catalogDeadline-System.nanoTime()),TimeUnit.NANOSECONDS);if(i==PAGES.length-1){for(Map.Entry<String,String> e:values.entrySet())out.putIfAbsent(e.getKey(),e.getValue());}else out.putAll(values);}catch(Exception ignored){}
+   try{out.putAll(polish.get(Math.max(0,catalogDeadline-System.nanoTime()),TimeUnit.NANOSECONDS));}catch(Exception ignored){}
+   for(Map.Entry<String,String> e:verified().entrySet())if(!cached.containsKey(e.getKey()))out.putIfAbsent(e.getKey(),e.getValue());
    Map<String,Future<String>> detail=new LinkedHashMap<>();
    for(String station:stations){String id=key(station);if(out.containsKey(id)||cached.containsKey(id))continue;String url=stationUrl(id,false);if(url!=null&&detail.size()<32)detail.put(id,pool.submit(()->locationCountry(html(url))));}
    long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(25);

@@ -1,4 +1,4 @@
-name: Build and publish PriyomPlus APK
+name: Build and publish Priyom APK
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: priyomplus-main-release
+  group: priyom-main-release
   cancel-in-progress: false
 
 jobs:
@@ -55,8 +55,15 @@ jobs:
           "$manager" --sdk_root="$sdk" 'platforms;android-35' 'build-tools;35.0.0'
           test -f "$sdk/platforms/android-35/android.jar"
           test -x "$sdk/build-tools/35.0.0/apksigner"
-      - name: Build APK
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+      - name: Fetch live QTH catalogue for audit
+        run: |
+          mkdir -p /tmp/priyom-qth
+          for p in english german slavic other morse digital operators; do
+            curl -fsSL --connect-timeout 8 --max-time 25 --retry 1 "https://priyom.org/number-stations/$p" -o "/tmp/priyom-qth/$p.html" || true
+          done
+          curl -fsSL --connect-timeout 8 --max-time 25 --retry 1 https://priyom.org/number-stations/operators/polish-11/digital-modes -o /tmp/priyom-qth/variants.html || true
+      - name: QTH regression tests and APK build
+        run: gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
       - name: Verify APK and prepare release assets
         id: apk
         shell: bash
@@ -68,17 +75,18 @@ jobs:
           test -s "$apk"
           "$tools/apksigner" verify "$apk"
           "$tools/aapt" dump badging "$apk" > /tmp/apk-info.txt
-          grep -q "^package: name='pl.priyomplus'" /tmp/apk-info.txt
+          grep -q "^package: name='pl.priyom'" /tmp/apk-info.txt
+          grep -q "^application-label:'Priyom'" /tmp/apk-info.txt
           grep -q "^launchable-activity:" /tmp/apk-info.txt
           version=$(sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p" /tmp/apk-info.txt)
           [[ "$version" =~ ^[0-9]+(\.[0-9]+)+([.-][A-Za-z0-9]+)*$ ]]
           mkdir -p dist
-          cp "$apk" "dist/PriyomPlus-$version.apk"
-          (cd dist && sha256sum "PriyomPlus-$version.apk" > SHA256SUMS.txt)
+          cp "$apk" "dist/Priyom-$version.apk"
+          (cd dist && sha256sum "Priyom-$version.apk" > SHA256SUMS.txt)
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: PriyomPlus-APK
+          name: Priyom-APK
           path: dist/
           if-no-files-found: error
       - name: Publish successful build
@@ -94,9 +102,12 @@ jobs:
             exit 0
           fi
           cat > /tmp/release-notes.md <<'NOTES'
-          Android APK for the independent PriyomPlus project.
+          Android APK for the independent Priyom project.
 
-          - Android 8.0 (API 26) or newer.
+          - Android 8.0 (API 26) or newer; new package ID pl.priyom, fresh install required; existing settings and alarms do not migrate.
+          - Download errors use Toasts; no banner status strip. UTC time above date.
+          - All six QTH catalogue groups and documented variants reviewed; fallback works without catalogue access. Historical or unknown flags are not guessed.
+          - Prevent overlapping refresh jobs; cache parsed calendar and emoji flags.
           - Automatic Priyom schedule download at launch and manual Refresh; no ICS import or periodic downloads.
           - Dark navy and cyan interface with higher-resolution original Priyom banner, improved aspect ratio and launcher icon.
           - Improved table spacing, consistent column alignment and localized country names below QTH flags.
@@ -118,4 +129,4 @@ jobs:
 
           Download the APK below and install it on your Android device.
           NOTES
-          gh release create "$tag" "dist/PriyomPlus-$VERSION.apk" dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "PriyomPlus $VERSION — Android" --notes-file /tmp/release-notes.md --latest
+          gh release create "$tag" "dist/Priyom-$VERSION.apk" dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Priyom $VERSION — Android" --notes-file /tmp/release-notes.md --latest

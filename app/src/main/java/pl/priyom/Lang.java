@@ -1,4 +1,4 @@
-package pl.priyomplus;
+package pl.priyom;
 import android.content.Context;
 import java.util.*;
 final class Lang {
@@ -20,7 +20,7 @@ WORDS.put("countdown",new String[]{"Start za","Starts in","Старт через
 WORDS.put("loading",new String[]{"Pobieranie…","Loading…","Загрузка…","Laden…","Cargando…","Завантаження…"});
 WORDS.put("error",new String[]{"Błąd pobierania","Download failed","Ошибка загрузки","Download fehlgeschlagen","Error de descarga","Помилка завантаження"});
 WORDS.put("cached",new String[]{"Dane zapisane","Cached data","Сохранённые данные","Gespeicherte Daten","Datos guardados","Збережені дані"});
-WORDS.put("permission",new String[]{"Alarmy mogą się opóźniać • dotknij, aby włączyć dokładne","Alarms may be delayed • tap for exact alarms","Напоминания могут задерживаться • нажмите для точных","Alarme können verspätet sein • tippen für genaue Alarme","Los avisos pueden retrasarse • pulsa para alarmas exactas","Сповіщення можуть запізнюватися • натисніть для точних"});
+WORDS.put("permission",new String[]{"Alarmy mogą się opóźniać • przytrzymaj globalny dzwonek","Alarms may be delayed • hold the global bell","Напоминания могут задерживаться • удерживайте общий звонок","Alarme können verspätet sein • globales Glockensymbol halten","Los avisos pueden retrasarse • mantén pulsado el timbre global","Сповіщення можуть запізнюватися • утримуйте загальний дзвінок"});
 WORDS.put("now",new String[]{"TERAZ","NOW","СЕЙЧАС","JETZT","AHORA","ЗАРАЗ"});
 WORDS.put("unknown",new String[]{"Nieznane QTH","Unknown QTH","Неизвестный QTH","Unbekannter QTH","QTH desconocido","Невідомий QTH"});
 WORDS.put("browser",new String[]{"Brak przeglądarki","No browser available","Нет браузера","Kein Browser verfügbar","No hay navegador","Немає браузера"});

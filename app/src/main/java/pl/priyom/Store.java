@@ -1,6 +1,8 @@
-package pl.priyomplus;
+package pl.priyom;
 import android.content.*; import android.app.*; import android.net.Uri; import android.os.Build; import java.time.*; import java.time.format.*; import java.util.*; import java.util.regex.*;
 final class Store {
+ static String cachedCalendarRaw; static List<Event> cachedEvents;
+ static final DateTimeFormatter DISPLAY_FORMAT=DateTimeFormatter.ofPattern("dd.MM HH:mm");
  static final String CHANNEL="broadcasts";
  static android.content.SharedPreferences prefs(Context c){return c.getSharedPreferences("priyom",0);}
  static class Event {
@@ -34,10 +36,10 @@ final class Store {
   }
   List<Event> out=new ArrayList<>(unique.values());out.sort(Comparator.comparing(e->e.time));return out;
  }
- static List<Event> events(Context c){try{return parse(prefs(c).getString("calendar_json",""));}catch(Exception ex){return new ArrayList<>();}}
+ static synchronized List<Event> events(Context c){String raw=prefs(c).getString("calendar_json","");if(raw.equals(cachedCalendarRaw)&&cachedEvents!=null)return cachedEvents;try{cachedEvents=Collections.unmodifiableList(parse(raw));}catch(Exception ex){cachedEvents=Collections.emptyList();}cachedCalendarRaw=raw;return cachedEvents;}
  static String station(Event e){return e.station;}
  static String url(){LocalDate day=LocalDate.now(ZoneOffset.UTC);return "https://calendar.priyom.org/events?timeMin="+day+"T00:00:00Z&timeMax="+day.plusDays(3)+"T00:00:00Z";}
- static String format(Event e,ZoneId z){return DateTimeFormatter.ofPattern("dd.MM HH:mm").withZone(z).format(e.time);}
+ static String format(Event e,ZoneId z){return DISPLAY_FORMAT.withZone(z).format(e.time);}
  static PendingIntent intent(Context c,String key,String title,String body){Intent i=new Intent(c,AlarmReceiver.class).setData(Uri.parse("priyom://alarm/"+Uri.encode(key))).putExtra("title",title).putExtra("body",body);return PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
  static boolean globalEnabled(Context c){return prefs(c).getBoolean("global_notifications",true);}
  static void setGlobalEnabled(Context c,boolean enabled){

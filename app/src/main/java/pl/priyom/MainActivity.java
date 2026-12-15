@@ -1,4 +1,4 @@
-package pl.priyomplus;
+package pl.priyom;
 
 import android.app.*;
 import android.os.*;
@@ -23,7 +23,7 @@ import java.net.*;
 import java.util.regex.*;
 
 public class MainActivity extends Activity {
- ListView rows; RowAdapter adapter; TextView clock,localClock,status,updated,notice,refreshButton,filterButton,globalBell; EditText search;
+ ListView rows; RowAdapter adapter; TextView clock,localClock,status,updated,refreshButton,filterButton,globalBell; EditText search;
  static final int BG=0xff071018,PANEL=0xff101f2a,ALT=0xff0d1a24,ACTIVE=0xff07313a,CYAN=0xff00e0e9,TEXT=0xfff0f5f8,MUTED=0xffb3c5d0,EDGE=0xff486170;
  String fStation="",fCountry="",fMode="",fMin="",fMax="",fFrom="",fTo="";int fAlarm=0;
  final Handler h=new Handler(Looper.getMainLooper());
@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
  static final Pattern TIME_RANGE=Pattern.compile("^(\\d{2}:\\d{2})\\s*-\\s*(\\d{2}:\\d{2})$");
  static final DateTimeFormatter CLOCK_FMT=DateTimeFormatter.ofPattern("HH:mm:ss",Locale.ROOT);
  static final DateTimeFormatter DATE_FMT=DateTimeFormatter.ofPattern("dd.MM",Locale.ROOT).withZone(ZoneOffset.UTC);
- boolean busy=false,active=false,destroyed=false; String failure="";
+ boolean busy=false,active=false,destroyed=false; boolean exactNoticeShown=false;
  Map<String,String> countries=new HashMap<>(); int refreshGeneration=0;
  final ZoneId utc=ZoneOffset.UTC;
  final DateTimeFormatter hhmm=DateTimeFormatter.ofPattern("HH:mm");
@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
  void icon(TextView v,int id,int color,int size){Drawable d=getDrawable(id).mutate();d.setTint(color);d.setBounds(0,0,dp(size),dp(size));v.setCompoundDrawables(d,null,null,null);}
  public void onCreate(Bundle b){
   super.onCreate(b);
-  countries=StationInfo.cached(this);for(Map.Entry<String,String> e:StationInfo.verified().entrySet())countries.putIfAbsent(e.getKey(),e.getValue());events=Store.events(this);
+  countries=StationInfo.verified();countries.putAll(StationInfo.cached(this));events=Store.events(this);
   buildUi("");refresh();
  }
  void buildUi(String query){
@@ -77,7 +77,6 @@ public class MainActivity extends Activity {
   weight(buttons,schedule,0.25f,dp(34));View center=new View(this);weight(buttons,center,0.50f,dp(34));weight(buttons,refreshButton,0.25f,dp(34));buttons.setPadding(dp(4),0,dp(4),0);
   banner.addView(buttons,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_VERTICAL));
   int bh=Math.max(58,Math.min(116,(int)((getResources().getConfiguration().screenWidthDp-10)/6.7f)));root.addView(banner,new LinearLayout.LayoutParams(-1,dp(bh)));
-  notice=label("");notice.setTextColor(MUTED);notice.setTextSize(11);notice.setVisibility(View.GONE);root.addView(notice);
   LinearLayout find=horizontal();find.setPadding(0,dp(5),0,dp(4));
   search=new EditText(this);search.setSingleLine();search.setTextColor(TEXT);search.setHintTextColor(MUTED);search.setTextSize(13);search.setPadding(dp(9),0,dp(7),0);search.setCompoundDrawablePadding(dp(7));icon(search,R.drawable.ic_search,MUTED,19);search.setHint(t("search"));search.setBackgroundColor(Color.TRANSPARENT);search.setText(query);
   LinearLayout searchBox=horizontal();searchBox.setBackground(surface(PANEL,EDGE,8));weight(searchBox,search,1,dp(42));
@@ -86,7 +85,7 @@ public class MainActivity extends Activity {
   search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){clearSearch.setVisibility(s.length()==0?View.GONE:View.VISIBLE);h.removeCallbacks(delayedSearch);h.postDelayed(delayedSearch,120);}public void afterTextChanged(Editable e){}});
   LinearLayout header=horizontal();header.setPadding(dp(3),0,dp(3),0);
   tableHeader(header,t("station"),0.84f);tableHeader(header,"QTH",1.14f);tableHeader(header,"kHz / "+t("mode"),1.28f);tableHeader(header,"UTC",0.98f);tableHeader(header,t("countdown"),1.16f);
-  globalBell=label("");globalBell.setPadding(dp(12),0,0,0);globalBell.setGravity(Gravity.CENTER_VERTICAL);globalBell.setOnClickListener(v->toggleGlobal());globalBell.setFocusable(true);header.addView(globalBell,new LinearLayout.LayoutParams(dp(44),dp(34)));updateGlobalBell();root.addView(header);
+  globalBell=label("");globalBell.setPadding(dp(12),0,0,0);globalBell.setGravity(Gravity.CENTER_VERTICAL);globalBell.setOnClickListener(v->toggleGlobal());globalBell.setOnLongClickListener(v->{showExactAlarmHelp(true);return true;});globalBell.setFocusable(true);header.addView(globalBell,new LinearLayout.LayoutParams(dp(44),dp(34)));updateGlobalBell();root.addView(header);
   View rule=new View(this);rule.setBackgroundColor(CYAN);root.addView(rule,new LinearLayout.LayoutParams(-1,dp(2)));
   rows=new ListView(this);rows.setDivider(null);rows.setDividerHeight(0);rows.setCacheColorHint(Color.TRANSPARENT);rows.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));rows.setItemsCanFocus(true);adapter=new RowAdapter();rows.setAdapter(adapter);root.addView(rows,new LinearLayout.LayoutParams(-1,0,1));root.requestFocus();updateClock(Instant.now());render();
  }
@@ -103,7 +102,7 @@ public class MainActivity extends Activity {
  void toggleGlobal(){
   boolean enabled=!Store.globalEnabled(this);Store.setGlobalEnabled(this,enabled);updateGlobalBell();
   if(enabled&&Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},2);
-  updateNotice();Toast.makeText(this,t(enabled?"global_on":"global_off"),Toast.LENGTH_SHORT).show();
+  showExactAlarmHelp(false);Toast.makeText(this,t(enabled?"global_on":"global_off"),Toast.LENGTH_SHORT).show();
  }
  final Runnable tick=new Runnable(){public void run(){
   if(!active)return;Instant now=Instant.now();updateClock(now);
@@ -113,24 +112,48 @@ public class MainActivity extends Activity {
  protected void onStart(){super.onStart();active=true;h.post(tick);}
  protected void onStop(){active=false;h.removeCallbacks(tick);super.onStop();}
  protected void onDestroy(){destroyed=true;h.removeCallbacks(delayedSearch);super.onDestroy();}
- protected void onResume(){super.onResume();Store.schedule(this);if(notice!=null)updateNotice();}
- @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){super.onRequestPermissionsResult(code,permissions,results);if(code==2){Store.schedule(this);if(notice!=null)updateNotice();}}
+ protected void onResume(){super.onResume();Store.schedule(this);showExactAlarmHelp(false);}
+ @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){super.onRequestPermissionsResult(code,permissions,results);if(code==2){Store.schedule(this);showExactAlarmHelp(false);}}
  String read(InputStream in)throws IOException{try(InputStream x=in;ByteArrayOutputStream o=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=x.read(b))!=-1){o.write(b,0,n);if(o.size()>4*1024*1024)throw new IOException("Odpowiedź za duża");}return o.toString("UTF-8");}}
  void refresh(){
-  if(busy||destroyed)return;final int generation=++refreshGeneration;busy=true;failure="";refreshButton.setEnabled(false);status.setText(t("loading"));
+  if(busy||destroyed)return;
+  final int generation=++refreshGeneration;
+  final Map<String,String> previous=new HashMap<>(countries);
+  busy=true;refreshButton.setEnabled(false);status.setText(t("loading"));
   new Thread(()->{
-   HttpURLConnection c=null;
+   HttpURLConnection c=null;String raw;List<Store.Event> parsed;
    try{
-    c=(HttpURLConnection)new URL(Store.url()).openConnection();c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","PriyomPlus-Android/1.4");
+    c=(HttpURLConnection)new URL(Store.url()).openConnection();
+    c.setConnectTimeout(15000);c.setReadTimeout(20000);
+    c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.5.0");
     int http=c.getResponseCode();if(http!=200)throw new IOException("HTTP "+http);
-    String raw=read(c.getInputStream());List<Store.Event> parsed=Store.parse(raw);
-    runOnUiThread(()->{if(destroyed)return;busy=false;refreshButton.setEnabled(true);Store.prefs(this).edit().putString("calendar_json",raw).putLong("last_fetch",System.currentTimeMillis()).apply();events=parsed;invalidateSearchIndex();Store.schedule(this);render();});
+    raw=read(c.getInputStream());parsed=Store.parse(raw);
+   }catch(Exception e){
+    runOnUiThread(()->{if(destroyed||generation!=refreshGeneration)return;
+     busy=false;refreshButton.setEnabled(true);render();
+     boolean cached=Store.prefs(this).contains("calendar_json");
+     Toast.makeText(this,t("error")+(cached?" • "+t("cached"):""),Toast.LENGTH_SHORT).show();
+    });return;
+   }finally{if(c!=null)c.disconnect();}
+   runOnUiThread(()->{if(destroyed||generation!=refreshGeneration)return;
+    Store.prefs(this).edit().putString("calendar_json",raw).putLong("last_fetch",System.currentTimeMillis()).apply();
+    events=parsed;invalidateSearchIndex();Store.schedule(this);render();
+   });
+   Map<String,String> fresh=Collections.emptyMap();
+   try{
     Set<String> stationIds=new LinkedHashSet<>();for(Store.Event e:parsed)stationIds.add(e.station);
-    Map<String,String> fresh=StationInfo.download(stationIds,StationInfo.cached(this));
-    runOnUiThread(()->{if(destroyed||generation!=refreshGeneration||fresh.isEmpty())return;countries.putAll(fresh);invalidateSearchIndex();StationInfo.save(this,countries);render();});
-   }catch(Exception e){runOnUiThread(()->{if(destroyed)return;busy=false;refreshButton.setEnabled(true);failure=e.getMessage()==null?"HTTP":e.getMessage();render();});}
-   finally{if(c!=null)c.disconnect();}
-  }).start();
+    fresh=StationInfo.download(stationIds,previous);
+   }catch(Exception ignored){}
+   final Map<String,String> result=fresh;
+   runOnUiThread(()->{if(destroyed||generation!=refreshGeneration)return;
+    busy=false;refreshButton.setEnabled(true);
+    if(!result.isEmpty()){
+     boolean changed=false;for(Map.Entry<String,String> e:result.entrySet())if(!Objects.equals(countries.put(e.getKey(),e.getValue()),e.getValue()))changed=true;
+     if(changed){invalidateSearchIndex();StationInfo.save(this,countries);}
+    }
+    render();
+   });
+  },"Priyom-refresh").start();
  }
  String countdown(Store.Event e,Instant now){long s=Duration.between(now,e.time).getSeconds();if(s<=0)return t("now");return pad2(s/3600)+":"+pad2((s/60)%60)+":"+pad2(s%60);}
 
@@ -176,7 +199,7 @@ public class MainActivity extends Activity {
  List<String> options(Set<String> values){ArrayList<String> a=new ArrayList<>(values);a.add(0,"");return a;}
  List<String> displayOptions(List<String> values,boolean country){List<String> a=new ArrayList<>();for(String v:values)a.add(v.isEmpty()?t("all"):country?StationInfo.flag(v)+" "+Lang.country(v,Lang.locale(this)):v);return a;}
  void filters(){
-  Set<String> stations=new TreeSet<>(),cs=new TreeSet<>(),modes=new TreeSet<>();for(Store.Event e:events){stations.add(e.station);String c=countries.get(e.station);if(c!=null&&!c.isEmpty())cs.add(c);modes.add(e.mode);}
+  Set<String> stations=new TreeSet<>(),cs=new TreeSet<>(),modes=new TreeSet<>();Instant now=Instant.now();for(Store.Event e:events){if(e.time.plusSeconds(60).isBefore(now))continue;stations.add(e.station);String c=countries.get(e.station);if(c!=null&&!c.isEmpty())cs.add(c);modes.add(e.mode);}
   if(!fStation.isEmpty())stations.add(fStation);if(!fCountry.isEmpty())cs.add(fCountry);if(!fMode.isEmpty())modes.add(fMode);
   List<String> st=options(stations),co=options(cs),mo=options(modes);
   LinearLayout panel=vertical();panel.setPadding(dp(16),dp(6),dp(16),dp(8));ScrollView scroll=new ScrollView(this);scroll.addView(panel);
@@ -208,7 +231,7 @@ public class MainActivity extends Activity {
   adapter.notifyDataSetChanged();
   int count=visibleEvents.size();long last=Store.prefs(this).getLong("last_fetch",0);
   status.setText(t("upcoming")+": "+(total==count?String.valueOf(total):count+"/"+total));updated.setText(t("updated")+": "+(last==0?"—":hhmm.withZone(utc).format(Instant.ofEpochMilli(last))+" UTC"));
-  updateNotice();filterButton.setBackground(surface(hasFilters()?ACTIVE:PANEL,CYAN,7));
+  showExactAlarmHelp(false);filterButton.setBackground(surface(hasFilters()?ACTIVE:PANEL,CYAN,7));
  }
  class RowHolder {
   final LinearLayout outer,line,qth,freq,utcTime;
@@ -222,7 +245,7 @@ public class MainActivity extends Activity {
    flag=tableLabel("",18,14,false);qth.addView(flag,new LinearLayout.LayoutParams(-1,dp(23)));
    name=label("");name.setGravity(Gravity.CENTER);name.setTextColor(MUTED);name.setPadding(0,0,0,0);name.setMaxLines(2);name.setAutoSizeTextTypeUniformWithConfiguration(8,11,1,TypedValue.COMPLEX_UNIT_SP);qth.addView(name,new LinearLayout.LayoutParams(-1,dp(26)));weight(line,qth,1.14f,dp(49));
    freq=tablePair("","",15,12);frequency=(TextView)freq.getChildAt(0);mode=(TextView)freq.getChildAt(1);weight(line,freq,1.28f,dp(49));
-   utcTime=vertical();utcTime.setGravity(Gravity.CENTER);utcTime.setPadding(dp(3),0,dp(3),0);date=tableLabel("",11,9,false);date.setTextColor(MUTED);time=tableLabel("",15,10,true);utcTime.addView(date,new LinearLayout.LayoutParams(-1,dp(20)));utcTime.addView(time,new LinearLayout.LayoutParams(-1,dp(25)));weight(line,utcTime,0.98f,dp(49));
+   utcTime=vertical();utcTime.setGravity(Gravity.CENTER);utcTime.setPadding(dp(3),0,dp(3),0);date=tableLabel("",11,9,false);date.setTextColor(MUTED);time=tableLabel("",15,10,true);utcTime.addView(time,new LinearLayout.LayoutParams(-1,dp(25)));utcTime.addView(date,new LinearLayout.LayoutParams(-1,dp(20)));weight(line,utcTime,0.98f,dp(49));
    cd=tableLabel("",13,10,false);weight(line,cd,1.16f,dp(49));
    bell=label("");bell.setPadding(dp(7),0,0,0);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(38),dp(40));bp.setMargins(dp(3),0,dp(3),0);line.addView(bell,bp);
    bell.setOnClickListener(v->{if(event!=null)configure(event);});
@@ -254,12 +277,11 @@ public class MainActivity extends Activity {
  TextView tableLabel(String value,int max,int min,boolean bold){TextView v=label(value);v.setPadding(dp(3),0,dp(3),0);v.setGravity(Gravity.CENTER);if(bold)v.setTypeface(null,Typeface.BOLD);fit(v,max,min);return v;}
  void tableHeader(LinearLayout line,String name,float w){TextView v=tableLabel(name,12,8,true);weight(line,v,w,dp(34));}
  LinearLayout tablePair(String first,String second,int main,int sub){LinearLayout l=vertical();l.setGravity(Gravity.CENTER);l.setPadding(dp(2),0,dp(2),0);TextView f=tableLabel(first,main,10,true);TextView s=tableLabel(second,sub,9,false);s.setTextColor(MUTED);l.addView(f,new LinearLayout.LayoutParams(-1,dp(25)));l.addView(s,new LinearLayout.LayoutParams(-1,dp(20)));return l;}
- void updateNotice(){
-  boolean needsExact=Store.globalEnabled(this)&&!busy&&failure.isEmpty()&&!Store.allowed(this);
-  String message=busy?t("loading"):!failure.isEmpty()?t("error")+" • "+t("cached"):needsExact?t("permission"):"";
-  notice.setText(message);notice.setVisibility(message.isEmpty()?View.GONE:View.VISIBLE);
-  notice.setOnClickListener(needsExact?v->{if(Build.VERSION.SDK_INT>=31)try{startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())));}catch(ActivityNotFoundException ignored){}}:null);
-  notice.setClickable(needsExact);
+ void showExactAlarmHelp(boolean manual){
+  if(Build.VERSION.SDK_INT<31||Store.allowed(this)||!Store.globalEnabled(this)){exactNoticeShown=false;return;}
+  if(!manual){if(!busy&&!exactNoticeShown&&active){exactNoticeShown=true;Toast.makeText(this,t("permission"),Toast.LENGTH_LONG).show();}return;}
+  new AlertDialog.Builder(this).setMessage(t("permission")).setNegativeButton(t("cancel"),null)
+   .setPositiveButton(t("apply"),(d,w)->{try{startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())));}catch(ActivityNotFoundException ignored){}}).show();
  }
  void link(TextView v,String url){if(url!=null)v.setOnClickListener(w->open(url));}
  static final int[] OFFSETS={60,30,15,5,0};
