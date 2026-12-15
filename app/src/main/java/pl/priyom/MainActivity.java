@@ -309,7 +309,7 @@ public class MainActivity extends Activity {
   HttpURLConnection c=(HttpURLConnection)new URL(ScheduleWindow.calendarUrl(Instant.now())).openConnection();
   try{
    c.setConnectTimeout(15000);c.setReadTimeout(20000);
-   c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.7.8");
+   c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.7.9");
    int http=c.getResponseCode();if(http!=200)throw new IOException("HTTP "+http);
    return read(c.getInputStream());
   }finally{c.disconnect();}
