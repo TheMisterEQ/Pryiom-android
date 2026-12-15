@@ -6,17 +6,17 @@ final class Store {
  static final String CHANNEL="broadcasts";
  static android.content.SharedPreferences prefs(Context c){return c.getSharedPreferences("priyom",0);}
  static class Event {
-  final String id,name,desc,station,mode; final double khz; final Instant time,end;
+  final String id,name,desc,station,mode,frequency,key; final double khz; final Instant time,end;
   Event(String i,String st,double f,String m,String d,Instant t){this(i,st,f,m,d,t,t);}
-  Event(String i,String st,double f,String m,String d,Instant t,Instant finish){id=i;station=st;khz=f;mode=m;desc=d;time=t;end=finish==null||finish.isBefore(t)?t:finish;name=st+" "+frequency(this)+" "+m;}
-  String key(){return id+"|"+time;}
+  Event(String i,String st,double f,String m,String d,Instant t,Instant finish){id=i;station=st;khz=f;mode=m;desc=d;time=t;end=finish==null||finish.isBefore(t)?t:finish;frequency=f==0?"Search":java.math.BigDecimal.valueOf(f).stripTrailingZeros().toPlainString()+" kHz";key=i+"|"+t;name=st+" "+frequency+" "+m;}
+  String key(){return key;}
  }
  static final Comparator<Event> COMPLETED_ORDER=Comparator.comparing((Event e)->e.end).reversed().thenComparing(e->e.time,Comparator.reverseOrder()).thenComparing(e->e.id);
  static synchronized void saveCalendar(Context c,String raw,List<Event> parsed){
   cachedCalendarRaw=raw;cachedEvents=Collections.unmodifiableList(new ArrayList<>(parsed));
   prefs(c).edit().putString("calendar_json",raw).putLong("last_fetch",System.currentTimeMillis()).apply();
  }
- static String frequency(Event e){return e.khz==0?"Search":java.math.BigDecimal.valueOf(e.khz).stripTrailingZeros().toPlainString()+" kHz";}
+ static String frequency(Event e){return e.frequency;}
  static final Pattern SUMMARY=Pattern.compile("^([A-Za-z0-9]+)\\s+(.+)$");
  static final Pattern FREQ=Pattern.compile("\\d+(?:\\.\\d+)?");
  static List<Event> parse(String raw)throws org.json.JSONException{

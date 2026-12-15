@@ -6,7 +6,7 @@ Independent Android companion for radio listeners following numbers-station tran
 
 ## Features
 
-- Three tabs: Upcoming, Completed and Archive. Tap a tab or swipe horizontally to switch. Each tab has independent search, filters and scroll position.
+- Three tabs: Upcoming, Completed and Archive. Tap a tab or drag horizontally for an animated, finger-following page transition. Short cancelled drags return to the original page. The header stays fixed; each page keeps its own search, filters and scroll position.
 - Upcoming: future and ongoing events from the common downloaded calendar, start countdown, reminder controls and the original Priyom banner with Schedule and Refresh buttons.
 - Completed: past events from the same downloaded calendar, newest first, with a live negative elapsed-time counter. No banner or reminder controls.
 - Archive: manually saved transmissions stored in a private local SQLite database. Long-press an event in either calendar tab to save its station, QTH, frequency, mode, UTC timestamp, Target (ID), Group Count (GC) and multiline message. Tap an archived entry to read it; long-press to edit or delete it after confirmation. No automatic archiving or uploads.
@@ -16,7 +16,7 @@ Independent Android companion for radio listeners following numbers-station tran
 - Optional per-event and per-station reminders at 60, 30, 15 or 5 minutes before start, or at start. No reminders configured by default. A global switch preserves individual preferences when muted.
 - Tap station, frequency or UTC time in a calendar row to open its Priyom page, tuned Twente WebSDR or station schedule.
 - UTC and local clocks; country flags with localized names; six languages (English, Polish, German, Spanish, Russian and Ukrainian).
-- Dark navy/cyan interface, recycled rows, stable row IDs, debounced search and cached calendar metadata. Only visible timers update every second. Download failures use transient Toast notifications.
+- Dark navy/cyan interface, recycled rows, stable row IDs, debounced search and cached calendar metadata. Only visible-page timers update every second; pages and their adapters are retained during navigation. Download failures use transient Toast notifications.
 
 ## QTH catalogue
 

@@ -23,21 +23,16 @@ import java.net.*;
 import java.util.regex.*;
 
 public class MainActivity extends Activity {
- ListView rows; RowAdapter adapter; TextView clock,localClock,status,updated,refreshButton,filterButton,globalBell; EditText search;
+ TextView clock,localClock,status,updated;
+ LinearLayout shell; SmoothPager pager; View tabIndicator;
+ final TextView[] tabButtons=new TextView[3];
+ final Page[] pages=new Page[3];
  static final int BG=0xff071018,PANEL=0xff101f2a,ALT=0xff0d1a24,ACTIVE=0xff07313a,CYAN=0xff00e0e9,TEXT=0xfff0f5f8,MUTED=0xffb3c5d0,EDGE=0xff486170;
- String fStation="",fCountry="",fMode="",fMin="",fMax="",fFrom="",fTo="",fTarget="",fGc="";int fAlarm=0;
  static final int FUTURE=0,COMPLETED=1,ARCHIVE=2;
  int selectedTab=FUTURE;
- boolean archiveTab=false;
- boolean completedTab(){return selectedTab==COMPLETED;}
- final String[] queries={"","",""};
- final String[][] tabFilters={{"","","","","","","","",""},{"","","","","","","","",""},{"","","","","","","","",""}};
- final int[] tabAlarm={0,0,0},tabPosition={0,0,0},tabOffset={0,0,0};
  ArchiveStore archiveStore;
  final List<Store.Event> archivedEvents=new ArrayList<>();
  final Map<Store.Event,ArchiveEntry> archiveEntries=new IdentityHashMap<>();
- TextView archiveEmpty;
- float touchX,touchY;boolean swipeCandidate=false,swipeConsumed=false;
  static final DateTimeFormatter ARCHIVE_DATE=DateTimeFormatter.ofPattern("dd.MM.yyyy",Locale.ROOT).withZone(ZoneOffset.UTC);
 
  final Handler h=new Handler(Looper.getMainLooper());
@@ -59,9 +54,6 @@ public class MainActivity extends Activity {
  final Map<Store.Event,String> searchIndex=new IdentityHashMap<>();
  final Map<Store.Event,String> utcTimes=new IdentityHashMap<>();
  final Map<String,String> countryAliases=new HashMap<>();
- final List<Store.Event> visibleEvents=new ArrayList<>();
- final Runnable delayedSearch=()->{render();if(rows!=null)rows.setSelection(0);};
- Instant nextTransition=Instant.MAX;
  static final Pattern MARKS=Pattern.compile("\\p{M}+");
  static final Pattern FREQ_RANGE=Pattern.compile("^(\\d+(?:\\.\\d+)?)\\s*-\\s*(\\d+(?:\\.\\d+)?)\\s*(?:khz)?$");
  static final Pattern TIME_RANGE=Pattern.compile("^(\\d{2}:\\d{2})\\s*-\\s*(\\d{2}:\\d{2})$");
@@ -88,7 +80,8 @@ public class MainActivity extends Activity {
   super.onCreate(b);
   countries=StationInfo.verified();countries.putAll(StationInfo.cached(this));setCalendar(Store.events(this));
   archiveStore=new ArchiveStore(this);reloadArchive();
-  buildUi("");refresh();
+  for(int i=0;i<pages.length;i++)pages[i]=new Page(i);
+  buildUi();refresh();
  }
  void reloadArchive(){
   try{
@@ -98,102 +91,84 @@ public class MainActivity extends Activity {
    for(ArchiveEntry entry:loaded){archivedEvents.add(entry.event);archiveEntries.put(entry.event,entry);}
   }catch(RuntimeException ex){Toast.makeText(this,t("archive_error"),Toast.LENGTH_LONG).show();}
  }
- int tabIndex(){return selectedTab;}
- void rememberTab(){
-  int i=tabIndex();if(search!=null)queries[i]=search.getText().toString();
-  tabFilters[i]=new String[]{fStation,fCountry,fMode,fMin,fMax,fFrom,fTo,fTarget,fGc};tabAlarm[i]=fAlarm;
-  if(rows!=null){tabPosition[i]=rows.getFirstVisiblePosition();View child=rows.getChildAt(0);tabOffset[i]=child==null?0:child.getTop();}
- }
- void restoreTab(){
-  int i=tabIndex();String[] a=tabFilters[i];fStation=a[0];fCountry=a[1];fMode=a[2];fMin=a[3];fMax=a[4];fFrom=a[5];fTo=a[6];fTarget=a[7];fGc=a[8];fAlarm=tabAlarm[i];
- }
  void switchTab(int next){
-  if(next<FUTURE||next>ARCHIVE||next==selectedTab)return;
-  rememberTab();android.view.inputmethod.InputMethodManager ime=getSystemService(android.view.inputmethod.InputMethodManager.class);
-  if(ime!=null&&search!=null)ime.hideSoftInputFromWindow(search.getWindowToken(),0);
-  selectedTab=next;archiveTab=next==ARCHIVE;restoreTab();buildUi(queries[tabIndex()]);
-  if(rows!=null&&adapter.getCount()>0)rows.setSelectionFromTop(Math.min(tabPosition[tabIndex()],adapter.getCount()-1),tabOffset[tabIndex()]);
+  if(next<FUTURE||next>ARCHIVE||pager==null)return;
+  hideKeyboard();pager.animateTo(next);
  }
- TextView tabButton(String name,int destination){
-  TextView tab=tableLabel(name,14,9,true);boolean selected=destination==selectedTab;
-  tab.setTextColor(selected?CYAN:MUTED);tab.setBackgroundColor(selected?0xff102630:BG);tab.setSelected(selected);
-  tab.setOnClickListener(v->switchTab(destination));return tab;
+ void hideKeyboard(){
+  View focus=getCurrentFocus();
+  if(focus!=null){android.view.inputmethod.InputMethodManager ime=getSystemService(android.view.inputmethod.InputMethodManager.class);if(ime!=null)ime.hideSoftInputFromWindow(focus.getWindowToken(),0);focus.clearFocus();}
+  if(shell!=null)shell.requestFocus();
  }
- void addTab(LinearLayout tabs,String name,int destination){
-  LinearLayout section=vertical();section.addView(tabButton(name,destination),new LinearLayout.LayoutParams(-1,dp(36)));
-  View underline=new View(this);underline.setBackgroundColor(destination==selectedTab?CYAN:EDGE);section.addView(underline,new LinearLayout.LayoutParams(-1,dp(2)));
-  weight(tabs,section,1,-2);
- }
- @Override public boolean dispatchTouchEvent(MotionEvent ev){
-  int action=ev.getActionMasked();
-  if(action==MotionEvent.ACTION_DOWN){
-   touchX=ev.getRawX();touchY=ev.getRawY();swipeConsumed=false;swipeCandidate=false;
-   if(rows!=null&&rows.isShown()){int[] loc=new int[2];rows.getLocationOnScreen(loc);
-    swipeCandidate=touchY>=loc[1]&&touchY<=loc[1]+rows.getHeight()&&touchX>loc[0]+dp(12)&&touchX<loc[0]+rows.getWidth()-dp(12);}
-  }else if(action==MotionEvent.ACTION_POINTER_DOWN){swipeCandidate=false;}
-  else if(action==MotionEvent.ACTION_MOVE&&swipeCandidate&&!swipeConsumed){
-   float dx=ev.getRawX()-touchX,dy=ev.getRawY()-touchY;
-   if(Math.abs(dy)>dp(20)&&Math.abs(dy)>Math.abs(dx))swipeCandidate=false;
-   else if(Math.abs(dx)>dp(64)&&Math.abs(dx)>Math.abs(dy)*1.6f&&((dx<0&&selectedTab<ARCHIVE)||(dx>0&&selectedTab>FUTURE))){
-    MotionEvent cancel=MotionEvent.obtain(ev);cancel.setAction(MotionEvent.ACTION_CANCEL);super.dispatchTouchEvent(cancel);cancel.recycle();
-    swipeConsumed=true;swipeCandidate=false;switchTab(selectedTab+(dx<0?1:-1));return true;
-   }
+ void updateTabs(){
+  for(int i=0;i<tabButtons.length;i++){
+   TextView button=tabButtons[i];if(button==null)continue;boolean selected=i==selectedTab;
+   button.setTextColor(selected?CYAN:MUTED);button.setBackgroundColor(selected?0xff102630:BG);button.setSelected(selected);
   }
-  if(swipeConsumed){if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL)swipeConsumed=false;return true;}
-  if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL)swipeCandidate=false;
-  return super.dispatchTouchEvent(ev);
  }
- void buildUi(String query){
-  h.removeCallbacks(delayedSearch);adapter=null;
-  LinearLayout root=vertical();root.setBackgroundColor(BG);root.setPadding(dp(5),dp(5),dp(5),dp(5));
+ void slideIndicator(float position){
+  if(tabIndicator==null)return;
+  View parent=(View)tabIndicator.getParent();if(parent==null)return;
+  int width=parent.getWidth();int segment=width/3;
+  if(segment<=0)return;
+  if(tabIndicator.getLayoutParams().width!=segment){tabIndicator.getLayoutParams().width=segment;tabIndicator.requestLayout();}
+  tabIndicator.setTranslationX(position*width/3f);
+ }
+ void updateHeader(){
+  if(status==null||pages[selectedTab]==null)return;
+  Page page=pages[selectedTab];int total=page.total,matching=page.matchingTotal;
+  String title=t(selectedTab==ARCHIVE?"saved_count":selectedTab==COMPLETED?"completed_tab":"upcoming");
+  setTextIfChanged(status,title+": "+(total==matching?String.valueOf(total):matching+"/"+total));
+  long last=Store.prefs(this).getLong("last_fetch",0);
+  setTextIfChanged(updated,t("updated")+": "+(last==0?"—":hhmm.withZone(utc).format(Instant.ofEpochMilli(last))+" UTC"));
+ }
+ void renderAll(){
+  for(Page page:pages)if(page!=null)page.render();
+  updateHeader();
+ }
+ void render(){renderAll();}
+ void buildUi(){
+  if(pager!=null){pager.dispose();pager=null;}
+  status=null;updated=null;
+  LinearLayout root=vertical();shell=root;root.setBackgroundColor(BG);root.setPadding(dp(5),dp(5),dp(5),dp(5));
   if(Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);root.setOnApplyWindowInsetsListener((v,insets)->{Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());Insets ime=insets.getInsets(WindowInsets.Type.ime());v.setPadding(dp(5)+bars.left,dp(5)+bars.top,dp(5)+bars.right,dp(5)+Math.max(bars.bottom,ime.bottom));return insets;});}
   getWindow().getDecorView().setSystemUiVisibility(0);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
   root.setFocusableInTouchMode(true);setContentView(root);root.requestApplyInsets();
   LinearLayout top=horizontal();top.setPadding(0,dp(2),0,dp(5));
   LinearLayout clocks=vertical();clock=label("");localClock=label("");fit(clock,14,9);fit(localClock,14,9);clocks.addView(clock,new LinearLayout.LayoutParams(-1,dp(20)));clocks.addView(localClock,new LinearLayout.LayoutParams(-1,dp(20)));weight(top,clocks,1.08f,-2);
-  TextView language=control(Lang.NAMES[Lang.index(this)]+" ⌄",()->{});fit(language,13,9);language.setBackground(surface(0xff102433,0xff75a9e3,7));language.setContentDescription(t("language"));language.setOnClickListener(v->{PopupMenu menu=new PopupMenu(this,language);int[] order={1,2,5,3,4,0};for(int i:order)menu.getMenu().add(0,i,0,Lang.NAMES[i]);menu.setOnMenuItemClickListener(item->{Store.prefs(this).edit().putString("language",Lang.IDS[item.getItemId()]).apply();String q=search.getText().toString();buildUi(q);Store.schedule(this);return true;});menu.show();});weight(top,language,0.88f,dp(34));
+  TextView language=control(Lang.NAMES[Lang.index(this)]+" ⌄",()->{});fit(language,13,9);language.setBackground(surface(0xff102433,0xff75a9e3,7));language.setContentDescription(t("language"));language.setOnClickListener(v->{PopupMenu menu=new PopupMenu(this,language);int[] order={1,2,5,3,4,0};for(int i:order)menu.getMenu().add(0,i,0,Lang.NAMES[i]);menu.setOnMenuItemClickListener(item->{Store.prefs(this).edit().putString("language",Lang.IDS[item.getItemId()]).apply();buildUi();Store.schedule(this);return true;});menu.show();});weight(top,language,0.88f,dp(34));
   LinearLayout stats=vertical();status=label("");updated=label("");status.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);updated.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);fit(status,13,8);fit(updated,12,8);stats.addView(status,new LinearLayout.LayoutParams(-1,dp(20)));stats.addView(updated,new LinearLayout.LayoutParams(-1,dp(20)));weight(top,stats,1.25f,-2);root.addView(top);
-  LinearLayout tabs=horizontal();addTab(tabs,t("future_tab"),FUTURE);addTab(tabs,t("completed_tab"),COMPLETED);addTab(tabs,t("archive_short"),ARCHIVE);root.addView(tabs,new LinearLayout.LayoutParams(-1,-2));
-  FrameLayout banner=new FrameLayout(this);ImageView image=new ImageView(this);image.setImageResource(R.drawable.priyom_banner);image.setScaleType(ImageView.ScaleType.CENTER_CROP);banner.addView(image,new FrameLayout.LayoutParams(-1,-1));image.setContentDescription("PRIYOM.ORG");image.setOnClickListener(v->open("https://priyom.org/"));
-  LinearLayout buttons=horizontal();TextView schedule=control(t("schedule"),()->open("https://priyom.org/number-stations/station-schedule"));fit(schedule,13,8);
-  refreshButton=control(t("refresh"),()->refresh());fit(refreshButton,13,8);refreshButton.setEnabled(!busy);
-  weight(buttons,schedule,0.25f,dp(34));View center=new View(this);weight(buttons,center,0.50f,dp(34));weight(buttons,refreshButton,0.25f,dp(34));buttons.setPadding(dp(4),0,dp(4),0);
-  banner.addView(buttons,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_VERTICAL));
-  int bh=Math.max(58,Math.min(116,(int)((getResources().getConfiguration().screenWidthDp-10)/6.7f)));root.addView(banner,new LinearLayout.LayoutParams(-1,dp(bh)));banner.setVisibility(selectedTab==FUTURE?View.VISIBLE:View.GONE);
-  LinearLayout find=horizontal();find.setPadding(0,dp(5),0,dp(4));
-  search=new EditText(this);search.setSingleLine();search.setTextColor(TEXT);search.setHintTextColor(MUTED);search.setTextSize(13);search.setPadding(dp(9),0,dp(7),0);search.setCompoundDrawablePadding(dp(7));icon(search,R.drawable.ic_search,MUTED,19);search.setHint(t(archiveTab?"archive_search":"search"));search.setBackgroundColor(Color.TRANSPARENT);search.setText(query);
-  LinearLayout searchBox=horizontal();searchBox.setBackground(surface(PANEL,EDGE,8));weight(searchBox,search,1,dp(42));
-  ImageButton clearSearch=new ImageButton(this);clearSearch.setBackgroundColor(Color.TRANSPARENT);clearSearch.setImageResource(R.drawable.ic_clear_search);clearSearch.setColorFilter(MUTED);clearSearch.setScaleType(ImageView.ScaleType.CENTER);clearSearch.setContentDescription(t("clear_search"));clearSearch.setVisibility(query.isEmpty()?View.GONE:View.VISIBLE);clearSearch.setOnClickListener(v->{search.setText("");h.removeCallbacks(delayedSearch);render();if(rows!=null)rows.setSelection(0);});searchBox.addView(clearSearch,new LinearLayout.LayoutParams(dp(36),dp(42)));weight(find,searchBox,1,dp(42));
-  filterButton=control("",()->filters());filterButton.setContentDescription(t("filters"));icon(filterButton,R.drawable.ic_filters,CYAN,23);filterButton.setPadding(dp(10),0,0,0);LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(dp(43),dp(42));fp.leftMargin=dp(5);find.addView(filterButton,fp);root.addView(find);
-  search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){clearSearch.setVisibility(s.length()==0?View.GONE:View.VISIBLE);h.removeCallbacks(delayedSearch);h.postDelayed(delayedSearch,120);}public void afterTextChanged(Editable e){}});
-  LinearLayout header=horizontal();header.setPadding(dp(3),0,dp(3),0);
-  tableHeader(header,t("station"),0.84f);tableHeader(header,"QTH",1.14f);tableHeader(header,"kHz / "+t("mode"),1.28f);tableHeader(header,"UTC",0.98f);if(archiveTab)tableHeader(header,"Target / GC",1.16f);else if(completedTab()){TextView elapsedHeader=tableLabel(t("elapsed_since_end"),12,8,true);elapsedHeader.setSingleLine(false);elapsedHeader.setMaxLines(2);weight(header,elapsedHeader,1.16f,dp(34));}else tableHeader(header,t("countdown"),1.16f);
-  globalBell=label("");globalBell.setPadding(dp(12),0,0,0);globalBell.setGravity(Gravity.CENTER_VERTICAL);globalBell.setOnClickListener(v->toggleGlobal());globalBell.setOnLongClickListener(v->{showExactAlarmHelp(true);return true;});globalBell.setFocusable(true);header.addView(globalBell,new LinearLayout.LayoutParams(dp(44),dp(34)));globalBell.setVisibility(selectedTab==FUTURE?View.VISIBLE:View.GONE);updateGlobalBell();root.addView(header);
-  View rule=new View(this);rule.setBackgroundColor(CYAN);root.addView(rule,new LinearLayout.LayoutParams(-1,dp(2)));
-  rows=new ListView(this);rows.setDivider(null);rows.setDividerHeight(0);rows.setCacheColorHint(Color.TRANSPARENT);rows.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));rows.setItemsCanFocus(true);adapter=new RowAdapter();rows.setAdapter(adapter);FrameLayout listFrame=new FrameLayout(this);listFrame.addView(rows,new FrameLayout.LayoutParams(-1,-1));archiveEmpty=label("");archiveEmpty.setGravity(Gravity.CENTER);archiveEmpty.setTextColor(MUTED);archiveEmpty.setVisibility(View.GONE);listFrame.addView(archiveEmpty,new FrameLayout.LayoutParams(-1,-1));root.addView(listFrame,new LinearLayout.LayoutParams(-1,0,1));root.requestFocus();updateClock(Instant.now());render();
+
+  FrameLayout tabBar=new FrameLayout(this);LinearLayout tabs=horizontal();
+  String[] names={t("future_tab"),t("completed_tab"),t("archive_short")};
+  for(int i=0;i<3;i++){final int index=i;TextView b=tableLabel(names[i],14,9,true);b.setOnClickListener(v->switchTab(index));b.setFocusable(true);tabButtons[i]=b;weight(tabs,b,1,dp(36));}
+  tabBar.addView(tabs,new FrameLayout.LayoutParams(-1,dp(36),Gravity.TOP));
+  View baseline=new View(this);baseline.setBackgroundColor(EDGE);tabBar.addView(baseline,new FrameLayout.LayoutParams(-1,dp(2),Gravity.BOTTOM));
+  tabIndicator=new View(this);tabIndicator.setBackgroundColor(CYAN);tabBar.addView(tabIndicator,new FrameLayout.LayoutParams(0,dp(2),Gravity.BOTTOM|Gravity.LEFT));
+  root.addView(tabBar,new LinearLayout.LayoutParams(-1,dp(38)));
+  tabBar.addOnLayoutChangeListener((v,a,b,c,d,e,f,g,h)->slideIndicator(pager==null?selectedTab:pager.position()));
+  pager=new SmoothPager(this,new SmoothPager.Listener(){
+   public void onProgress(float position){slideIndicator(position);}
+   public void onSelected(int index){selectedTab=index;updateTabs();updateHeader();if(index==FUTURE)showExactAlarmHelp(false);}
+   public boolean canDrag(float screenX,float screenY){Page page=pages[selectedTab];return page.search==null||!inside(page.search,screenX,screenY);}
+   public void onDragStarted(){hideKeyboard();}
+  });
+  for(Page page:pages)pager.addView(page.build());
+  root.addView(pager,new LinearLayout.LayoutParams(-1,0,1));
+  pager.setPageImmediately(selectedTab);updateTabs();root.requestFocus();updateClock(Instant.now());updateHeader();
  }
+ static boolean inside(View view,float x,float y){int[] loc=new int[2];view.getLocationOnScreen(loc);return x>=loc[0]&&x<loc[0]+view.getWidth()&&y>=loc[1]&&y<loc[1]+view.getHeight();}
  void updateClock(Instant now){setTextIfChanged(clock,"UTC "+CLOCK_FMT.withZone(utc).format(now));setTextIfChanged(localClock,"LOCAL "+CLOCK_FMT.withZone(ZoneId.systemDefault()).format(now));}
  void setTextIfChanged(TextView v,String s){if(!TextUtils.equals(v.getText(),s))v.setText(s);}
- void updateGlobalBell(){
-  if(globalBell==null)return;
-  boolean enabled=Store.globalEnabled(this);
-  if(enabled){Drawable d=getDrawable(R.drawable.ic_global_bell_on).mutate();d.setBounds(0,0,dp(20),dp(20));globalBell.setCompoundDrawables(d,null,null,null);}
-  else icon(globalBell,R.drawable.ic_bell,MUTED,20);
-  globalBell.setContentDescription(t(enabled?"global_on":"global_off"));
-  globalBell.setSelected(enabled);
- }
- void toggleGlobal(){
-  boolean enabled=!Store.globalEnabled(this);Store.setGlobalEnabled(this,enabled);updateGlobalBell();
-  showExactAlarmHelp(false);Toast.makeText(this,t(enabled?"global_on":"global_off"),Toast.LENGTH_SHORT).show();
- }
  final Runnable tick=new Runnable(){public void run(){
   if(!active)return;Instant now=Instant.now();updateClock(now);
-  if(!archiveTab){if(!now.isBefore(nextTransition))render();else if(rows!=null){for(int i=0;i<rows.getChildCount();i++){Object tag=rows.getChildAt(i).getTag();if(tag instanceof RowHolder){RowHolder holder=(RowHolder)tag;if(holder.event!=null)setTextIfChanged(holder.cd,displayTimer(holder.event,now));}}}}
+  for(Page page:pages){if(page==null||page.archiveTab)continue;if(!now.isBefore(page.nextTransition))page.render();
+   if(pager==null||pager.isPageVisible(page.kind))page.updateTimers(now);}
   h.postDelayed(this,1000);
  }};
- protected void onStart(){super.onStart();active=true;if(!archiveTab)render();h.removeCallbacks(tick);h.post(tick);}
- protected void onStop(){active=false;h.removeCallbacks(tick);super.onStop();}
- protected void onDestroy(){destroyed=true;h.removeCallbacks(delayedSearch);if(archiveStore!=null)archiveStore.close();super.onDestroy();}
+ protected void onStart(){super.onStart();active=true;renderAll();h.removeCallbacks(tick);h.post(tick);}
+ protected void onStop(){active=false;h.removeCallbacks(tick);if(pager!=null)pager.finishMotion();super.onStop();}
+ protected void onDestroy(){destroyed=true;h.removeCallbacksAndMessages(null);if(pager!=null)pager.dispose();if(archiveStore!=null)archiveStore.close();super.onDestroy();}
  protected void onResume(){super.onResume();requestNotificationPermissionAtLaunch();Store.schedule(this);showExactAlarmHelp(false);}
  void requestNotificationPermissionAtLaunch(){
   if(Build.VERSION.SDK_INT<33)return;
@@ -209,7 +184,7 @@ public class MainActivity extends Activity {
   HttpURLConnection c=(HttpURLConnection)new URL(ScheduleWindow.calendarUrl(Instant.now())).openConnection();
   try{
    c.setConnectTimeout(15000);c.setReadTimeout(20000);
-   c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.6.6");
+   c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.6.7");
    int http=c.getResponseCode();if(http!=200)throw new IOException("HTTP "+http);
    return read(c.getInputStream());
   }finally{c.disconnect();}
@@ -218,14 +193,14 @@ public class MainActivity extends Activity {
   if(busy||destroyed)return;
   final int generation=++refreshGeneration;
   final Map<String,String> previous=new HashMap<>(countries);
-  busy=true;refreshButton.setEnabled(false);if(!archiveTab)status.setText(t("loading"));
+  busy=true;pages[FUTURE].refreshButton.setEnabled(false);if(selectedTab==FUTURE)status.setText(t("loading"));
   new Thread(()->{
    String raw;List<Store.Event> parsed;
    try{
     raw=downloadCalendar();parsed=Store.parse(raw);
    }catch(Exception e){
     runOnUiThread(()->{if(destroyed||generation!=refreshGeneration)return;
-     busy=false;refreshButton.setEnabled(true);render();
+     busy=false;pages[FUTURE].refreshButton.setEnabled(true);render();
      boolean cached=Store.prefs(this).contains("calendar_json");
      Toast.makeText(this,t("error")+(cached?" • "+t("cached"):""),Toast.LENGTH_SHORT).show();
     });return;
@@ -241,7 +216,7 @@ public class MainActivity extends Activity {
    }catch(Exception ignored){}
    final Map<String,String> result=fresh;
    runOnUiThread(()->{if(destroyed||generation!=refreshGeneration)return;
-    busy=false;refreshButton.setEnabled(true);
+    busy=false;pages[FUTURE].refreshButton.setEnabled(true);
     if(!result.isEmpty()){
      boolean changed=false;for(Map.Entry<String,String> e:result.entrySet())if(!Objects.equals(countries.put(e.getKey(),e.getValue()),e.getValue()))changed=true;
      if(changed){invalidateSearchIndex();StationInfo.save(this,countries);}
@@ -250,7 +225,6 @@ public class MainActivity extends Activity {
    });
   },"Priyom-refresh").start();
  }
- String displayTimer(Store.Event e,Instant now){return completedTab()?ScheduleWindow.elapsedLabel(e.end,now):countdown(e,now);}
  String countdown(Store.Event e,Instant now){long s=ScheduleWindow.secondsUntil(e.time,now);if(s<=0)return t("now");return pad2(s/3600)+":"+pad2((s/60)%60)+":"+pad2(s%60);}
 
  static String pad2(long n){return n<10?"0"+n:Long.toString(n);}
@@ -272,17 +246,84 @@ public class MainActivity extends Activity {
    else terms.add((e,t)->eventHay(e).contains(q));
   }return terms;
  }
+ String offsets(Store.Event e){return Store.prefs(this).getString("event:"+e.key(),Store.prefs(this).getString("station:"+Store.station(e),""));}
+ Spinner spinner(LinearLayout panel,String title,List<String> labels,int index){
+  panel.addView(label(title));Spinner s=new Spinner(this,Spinner.MODE_DROPDOWN);ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,labels);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(a);s.setSelection(Math.max(0,index));panel.addView(s,new LinearLayout.LayoutParams(-1,dp(43)));return s;
+ }
+ EditText field(LinearLayout l,String hint,String value,boolean numeric){EditText e=new EditText(this);e.setSingleLine();e.setTextSize(13);e.setHint(hint);e.setText(value);e.setInputType(numeric?android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL:android.text.InputType.TYPE_CLASS_DATETIME|android.text.InputType.TYPE_DATETIME_VARIATION_TIME);weight(l,e,1,dp(45));return e;}
+ List<String> options(Set<String> values){ArrayList<String> a=new ArrayList<>(values);a.add(0,"");return a;}
+ List<String> displayOptions(List<String> values,boolean country){List<String> a=new ArrayList<>();for(String v:values)a.add(v.isEmpty()?t("all"):country?StationInfo.flag(v)+" "+Lang.country(v,Lang.locale(this)):v);return a;}
+ boolean validTime(String s){return s.isEmpty()||s.matches("(?:[01]\\d|2[0-3]):[0-5]\\d");}
+
+ final class Page {
+  final int kind;
+  final boolean archiveTab;
+  LinearLayout view;
+  ListView rows; RowAdapter adapter; TextView refreshButton,filterButton,globalBell,archiveEmpty; EditText search;
+  String fStation="",fCountry="",fMode="",fMin="",fMax="",fFrom="",fTo="",fTarget="",fGc="";
+  int fAlarm=0,total=0,matchingTotal=0;
+  final List<Store.Event> visibleEvents=new ArrayList<>();
+  Instant nextTransition=Instant.MAX;
+  final Runnable delayedSearch=()->{render();if(rows!=null)rows.setSelection(0);};
+  Page(int kind){this.kind=kind;archiveTab=kind==ARCHIVE;}
+  boolean completedTab(){return kind==COMPLETED;}
+  String displayTimer(Store.Event e,Instant now){return completedTab()?ScheduleWindow.elapsedLabel(e.end,now):countdown(e,now);}
+  void updateTimers(Instant now){
+   if(archiveTab||rows==null)return;
+   for(int i=0;i<rows.getChildCount();i++){Object tag=rows.getChildAt(i).getTag();if(tag instanceof RowHolder){RowHolder holder=(RowHolder)tag;if(holder.event!=null)setTextIfChanged(holder.cd,displayTimer(holder.event,now));}}
+  }
+  LinearLayout build(){
+   String query=search==null?"":search.getText().toString();
+   int previousPosition=rows==null?0:rows.getFirstVisiblePosition();
+   View previousChild=rows==null?null:rows.getChildAt(0);int previousOffset=previousChild==null?0:previousChild.getTop();
+   h.removeCallbacks(delayedSearch);adapter=null;
+   LinearLayout root=vertical();root.setBackgroundColor(BG);
+  if(kind==FUTURE){FrameLayout banner=new FrameLayout(MainActivity.this);ImageView image=new ImageView(MainActivity.this);image.setImageResource(R.drawable.priyom_banner);image.setScaleType(ImageView.ScaleType.CENTER_CROP);banner.addView(image,new FrameLayout.LayoutParams(-1,-1));image.setContentDescription("PRIYOM.ORG");image.setOnClickListener(v->open("https://priyom.org/"));
+  LinearLayout buttons=horizontal();TextView schedule=control(t("schedule"),()->open("https://priyom.org/number-stations/station-schedule"));fit(schedule,13,8);
+  refreshButton=control(t("refresh"),()->refresh());fit(refreshButton,13,8);refreshButton.setEnabled(!busy);
+  weight(buttons,schedule,0.25f,dp(34));View center=new View(MainActivity.this);weight(buttons,center,0.50f,dp(34));weight(buttons,refreshButton,0.25f,dp(34));buttons.setPadding(dp(4),0,dp(4),0);
+  banner.addView(buttons,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_VERTICAL));
+  int bh=Math.max(58,Math.min(116,(int)((getResources().getConfiguration().screenWidthDp-10)/6.7f)));root.addView(banner,new LinearLayout.LayoutParams(-1,dp(bh)));
+  }
+  LinearLayout find=horizontal();find.setPadding(0,dp(5),0,dp(4));
+  search=new EditText(MainActivity.this);search.setSingleLine();search.setTextColor(TEXT);search.setHintTextColor(MUTED);search.setTextSize(13);search.setPadding(dp(9),0,dp(7),0);search.setCompoundDrawablePadding(dp(7));icon(search,R.drawable.ic_search,MUTED,19);search.setHint(t(archiveTab?"archive_search":"search"));search.setBackgroundColor(Color.TRANSPARENT);search.setText(query);
+  LinearLayout searchBox=horizontal();searchBox.setBackground(surface(PANEL,EDGE,8));weight(searchBox,search,1,dp(42));
+  ImageButton clearSearch=new ImageButton(MainActivity.this);clearSearch.setBackgroundColor(Color.TRANSPARENT);clearSearch.setImageResource(R.drawable.ic_clear_search);clearSearch.setColorFilter(MUTED);clearSearch.setScaleType(ImageView.ScaleType.CENTER);clearSearch.setContentDescription(t("clear_search"));clearSearch.setVisibility(query.isEmpty()?View.GONE:View.VISIBLE);clearSearch.setOnClickListener(v->{search.setText("");h.removeCallbacks(delayedSearch);render();if(rows!=null)rows.setSelection(0);});searchBox.addView(clearSearch,new LinearLayout.LayoutParams(dp(36),dp(42)));weight(find,searchBox,1,dp(42));
+  filterButton=control("",()->filters());filterButton.setContentDescription(t("filters"));icon(filterButton,R.drawable.ic_filters,CYAN,23);filterButton.setPadding(dp(10),0,0,0);LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(dp(43),dp(42));fp.leftMargin=dp(5);find.addView(filterButton,fp);root.addView(find);
+  search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){clearSearch.setVisibility(s.length()==0?View.GONE:View.VISIBLE);h.removeCallbacks(delayedSearch);h.postDelayed(delayedSearch,120);}public void afterTextChanged(Editable e){}});
+  LinearLayout header=horizontal();header.setPadding(dp(3),0,dp(3),0);
+  tableHeader(header,t("station"),0.84f);tableHeader(header,"QTH",1.14f);tableHeader(header,"kHz / "+t("mode"),1.28f);tableHeader(header,"UTC",0.98f);if(archiveTab)tableHeader(header,"Target / GC",1.16f);else if(completedTab()){TextView elapsedHeader=tableLabel(t("elapsed_since_end"),12,8,true);elapsedHeader.setSingleLine(false);elapsedHeader.setMaxLines(2);weight(header,elapsedHeader,1.16f,dp(34));}else tableHeader(header,t("countdown"),1.16f);
+  if(kind==FUTURE){globalBell=label("");globalBell.setPadding(dp(12),0,0,0);globalBell.setGravity(Gravity.CENTER_VERTICAL);globalBell.setOnClickListener(v->toggleGlobal());globalBell.setOnLongClickListener(v->{showExactAlarmHelp(true);return true;});globalBell.setFocusable(true);header.addView(globalBell,new LinearLayout.LayoutParams(dp(44),dp(34)));updateGlobalBell();}root.addView(header);
+  View rule=new View(MainActivity.this);rule.setBackgroundColor(CYAN);root.addView(rule,new LinearLayout.LayoutParams(-1,dp(2)));
+  rows=new ListView(MainActivity.this);rows.setDivider(null);rows.setDividerHeight(0);rows.setCacheColorHint(Color.TRANSPARENT);rows.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));rows.setItemsCanFocus(true);adapter=new RowAdapter();rows.setAdapter(adapter);FrameLayout listFrame=new FrameLayout(MainActivity.this);listFrame.addView(rows,new FrameLayout.LayoutParams(-1,-1));archiveEmpty=label("");archiveEmpty.setGravity(Gravity.CENTER);archiveEmpty.setTextColor(MUTED);archiveEmpty.setVisibility(View.GONE);listFrame.addView(archiveEmpty,new FrameLayout.LayoutParams(-1,-1));root.addView(listFrame,new LinearLayout.LayoutParams(-1,0,1));view=root;render();
+  if(adapter.getCount()>0)rows.setSelectionFromTop(Math.min(previousPosition,adapter.getCount()-1),previousOffset);
+  return root;
+ }
+
+ void updateGlobalBell(){
+  if(globalBell==null)return;
+  boolean enabled=Store.globalEnabled(MainActivity.this);
+  if(enabled){Drawable d=getDrawable(R.drawable.ic_global_bell_on).mutate();d.setBounds(0,0,dp(20),dp(20));globalBell.setCompoundDrawables(d,null,null,null);}
+  else icon(globalBell,R.drawable.ic_bell,MUTED,20);
+  globalBell.setContentDescription(t(enabled?"global_on":"global_off"));
+  globalBell.setSelected(enabled);
+ }
+ void toggleGlobal(){
+  boolean enabled=!Store.globalEnabled(MainActivity.this);Store.setGlobalEnabled(MainActivity.this,enabled);updateGlobalBell();render();
+  showExactAlarmHelp(false);Toast.makeText(MainActivity.this,t(enabled?"global_on":"global_off"),Toast.LENGTH_SHORT).show();
+ }
+
  boolean matches(Store.Event e,List<QueryTerm> terms){
   String time=eventTime(e);if(!advancedMatches(e,time))return false;
   for(QueryTerm term:terms)if(!term.test(e,time))return false;
   return true;
  }
- String offsets(Store.Event e){return Store.prefs(this).getString("event:"+e.key(),Store.prefs(this).getString("station:"+Store.station(e),""));}
+
  boolean advancedMatches(Store.Event e,String time){
   if(!fStation.isEmpty()&&!fStation.equals(e.station))return false;
   if(!fCountry.isEmpty()&&!fCountry.equals(eventCountry(e)))return false;
   if(!fMode.isEmpty()&&!fMode.equals(e.mode))return false;
-  if(selectedTab==FUTURE&&(fAlarm==1&&offsets(e).isEmpty()||fAlarm==2&&!offsets(e).isEmpty()))return false;
+  if(kind==FUTURE&&(fAlarm==1&&offsets(e).isEmpty()||fAlarm==2&&!offsets(e).isEmpty()))return false;
   if(archiveTab){ArchiveEntry entry=archiveEntries.get(e);if(entry==null||(!fTarget.isEmpty()&&!normalize(entry.target).contains(normalize(fTarget)))||(!fGc.isEmpty()&&!fGc.equals(entry.gc)))return false;}
   if(!fMin.isEmpty()&&(e.khz<=0||e.khz<Double.parseDouble(fMin)))return false;
   if(!fMax.isEmpty()&&(e.khz<=0||e.khz>Double.parseDouble(fMax)))return false;
@@ -290,35 +331,29 @@ public class MainActivity extends Activity {
   return (fFrom.isEmpty()||time.compareTo(fFrom)>=0)&&(fTo.isEmpty()||time.compareTo(fTo)<=0);
  }
  boolean hasFilters(){return !fStation.isEmpty()||!fCountry.isEmpty()||!fMode.isEmpty()||!fMin.isEmpty()||!fMax.isEmpty()||!fFrom.isEmpty()||!fTo.isEmpty()||fAlarm!=0||!fTarget.isEmpty()||!fGc.isEmpty();}
- Spinner spinner(LinearLayout panel,String title,List<String> labels,int index){
-  panel.addView(label(title));Spinner s=new Spinner(this,Spinner.MODE_DROPDOWN);ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,labels);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(a);s.setSelection(Math.max(0,index));panel.addView(s,new LinearLayout.LayoutParams(-1,dp(43)));return s;
- }
- EditText field(LinearLayout l,String hint,String value,boolean numeric){EditText e=new EditText(this);e.setSingleLine();e.setTextSize(13);e.setHint(hint);e.setText(value);e.setInputType(numeric?android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL:android.text.InputType.TYPE_CLASS_DATETIME|android.text.InputType.TYPE_DATETIME_VARIATION_TIME);weight(l,e,1,dp(45));return e;}
- List<String> options(Set<String> values){ArrayList<String> a=new ArrayList<>(values);a.add(0,"");return a;}
- List<String> displayOptions(List<String> values,boolean country){List<String> a=new ArrayList<>();for(String v:values)a.add(v.isEmpty()?t("all"):country?StationInfo.flag(v)+" "+Lang.country(v,Lang.locale(this)):v);return a;}
+
  void filters(){
   Set<String> stations=new TreeSet<>(),cs=new TreeSet<>(),modes=new TreeSet<>();Instant now=Instant.now();for(Store.Event e:archiveTab?archivedEvents:events){if(!archiveTab&&!inScheduleTab(e,now))continue;stations.add(e.station);String c=eventCountry(e);if(c!=null&&!c.isEmpty())cs.add(c);modes.add(e.mode);}
   if(!fStation.isEmpty())stations.add(fStation);if(!fCountry.isEmpty())cs.add(fCountry);if(!fMode.isEmpty())modes.add(fMode);
   List<String> st=options(stations),co=options(cs),mo=options(modes);
-  LinearLayout panel=vertical();panel.setPadding(dp(16),dp(6),dp(16),dp(8));ScrollView scroll=new ScrollView(this);scroll.addView(panel);
+  LinearLayout panel=vertical();panel.setPadding(dp(16),dp(6),dp(16),dp(8));ScrollView scroll=new ScrollView(MainActivity.this);scroll.addView(panel);
   Spinner a=spinner(panel,t("station"),displayOptions(st,false),st.indexOf(fStation));Spinner b=spinner(panel,"QTH",displayOptions(co,true),co.indexOf(fCountry));Spinner c=spinner(panel,t("mode"),displayOptions(mo,false),mo.indexOf(fMode));
   panel.addView(label(t("freq")));LinearLayout fr=horizontal();EditText min=field(fr,t("from"),fMin,true),max=field(fr,t("to"),fMax,true);panel.addView(fr);
   panel.addView(label(t("time")));LinearLayout hr=horizontal();EditText from=field(hr,t("from")+" HH:mm",fFrom,false),to=field(hr,t("to")+" HH:mm",fTo,false);panel.addView(hr);
-  Spinner al=selectedTab==FUTURE?spinner(panel,t("notifications"),Arrays.asList(t("all"),t("on"),t("off")),fAlarm):null;
+  Spinner al=kind==FUTURE?spinner(panel,t("notifications"),Arrays.asList(t("all"),t("on"),t("off")),fAlarm):null;
   EditText targetFilter=null,gcFilter=null;
   if(archiveTab){LinearLayout fields=horizontal();LinearLayout targets=vertical(),groups=vertical();targets.addView(label(t("target")));groups.addView(label(t("group_count")));
    targetFilter=archiveField(targets,"",fTarget,false,false);gcFilter=archiveField(groups,"",fGc,true,false);
    weight(fields,targets,1,-2);weight(fields,groups,1,-2);panel.addView(fields);}
   final EditText targetInput=targetFilter,gcInput=gcFilter;
-  AlertDialog d=new AlertDialog.Builder(this).setTitle(t("filters")).setView(scroll).setNegativeButton(t("cancel"),null).setNeutralButton(t("clear"),(x,y)->{fStation=fCountry=fMode=fMin=fMax=fFrom=fTo=fTarget=fGc="";fAlarm=0;render();}).setPositiveButton(t("apply"),null).create();
+  AlertDialog d=new AlertDialog.Builder(MainActivity.this).setTitle(t("filters")).setView(scroll).setNegativeButton(t("cancel"),null).setNeutralButton(t("clear"),(x,y)->{fStation=fCountry=fMode=fMin=fMax=fFrom=fTo=fTarget=fGc="";fAlarm=0;render();}).setPositiveButton(t("apply"),null).create();
   d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(w->{
    String lo=min.getText().toString().trim(),hi=max.getText().toString().trim(),tf=from.getText().toString().trim(),tt=to.getText().toString().trim();
    try{double l=lo.isEmpty()?0:Double.parseDouble(lo),h=hi.isEmpty()?Double.POSITIVE_INFINITY:Double.parseDouble(hi);if(!Double.isFinite(l)||(!hi.isEmpty()&&!Double.isFinite(h))||l<0||h<l||!validTime(tf)||!validTime(tt))throw new IllegalArgumentException();}
-   catch(Exception ex){Toast.makeText(this,t("invalid"),Toast.LENGTH_SHORT).show();return;}
+   catch(Exception ex){Toast.makeText(MainActivity.this,t("invalid"),Toast.LENGTH_SHORT).show();return;}
    fStation=st.get(a.getSelectedItemPosition());fCountry=co.get(b.getSelectedItemPosition());fMode=mo.get(c.getSelectedItemPosition());fMin=lo;fMax=hi;fFrom=tf;fTo=tt;fAlarm=al==null?0:al.getSelectedItemPosition();fTarget=targetInput==null?"":targetInput.getText().toString().trim();fGc=gcInput==null?"":gcInput.getText().toString().trim();render();d.dismiss();
   }));d.show();
  }
- boolean validTime(String s){return s.isEmpty()||s.matches("(?:[01]\\d|2[0-3]):[0-5]\\d");}
 
  boolean inScheduleTab(Store.Event e,Instant now){
   return completedTab()?ScheduleWindow.completed(e.time,e.end,now):ScheduleWindow.upcoming(e.time,e.end,now);
@@ -339,10 +374,10 @@ public class MainActivity extends Activity {
 
   }
   adapter.notifyDataSetChanged();
-  int count=visibleEvents.size();long last=Store.prefs(this).getLong("last_fetch",0);
-  status.setText(t(archiveTab?"saved_count":completedTab()?"completed_tab":"upcoming")+": "+(total==matchingTotal?String.valueOf(total):matchingTotal+"/"+total));updated.setText(t("updated")+": "+(last==0?"—":hhmm.withZone(utc).format(Instant.ofEpochMilli(last))+" UTC"));
+  int count=visibleEvents.size();this.total=total;this.matchingTotal=matchingTotal;
+  if(selectedTab==kind)updateHeader();
   if(archiveEmpty!=null){archiveEmpty.setText(t(total==0?(archiveTab?"archive_empty":completedTab()?"completed_empty":"future_empty"):"archive_no_results"));archiveEmpty.setVisibility(count==0?View.VISIBLE:View.GONE);}
-  if(selectedTab==FUTURE)showExactAlarmHelp(false);filterButton.setBackground(surface(hasFilters()?ACTIVE:PANEL,CYAN,7));
+  filterButton.setBackground(surface(hasFilters()?ACTIVE:PANEL,CYAN,7));
  }
  class RowHolder {
   final LinearLayout outer,line,qth,freq,utcTime;
@@ -357,17 +392,17 @@ public class MainActivity extends Activity {
    name=label("");name.setGravity(Gravity.CENTER);name.setTextColor(MUTED);name.setPadding(0,0,0,0);name.setMaxLines(2);name.setAutoSizeTextTypeUniformWithConfiguration(8,11,1,TypedValue.COMPLEX_UNIT_SP);qth.addView(name,new LinearLayout.LayoutParams(-1,dp(26)));weight(line,qth,1.14f,dp(49));
    freq=tablePair("","",15,12);frequency=(TextView)freq.getChildAt(0);mode=(TextView)freq.getChildAt(1);weight(line,freq,1.28f,dp(49));
    utcTime=vertical();utcTime.setGravity(Gravity.CENTER);utcTime.setPadding(dp(3),0,dp(3),0);date=tableLabel("",11,9,false);date.setTextColor(MUTED);time=tableLabel("",15,10,true);utcTime.addView(time,new LinearLayout.LayoutParams(-1,dp(25)));utcTime.addView(date,new LinearLayout.LayoutParams(-1,dp(20)));weight(line,utcTime,0.98f,dp(49));
-   cd=tableLabel("",13,10,false);LinearLayout ids=tablePair("","",15,11);target=(TextView)ids.getChildAt(0);gc=(TextView)ids.getChildAt(1);
-   if(archiveTab)weight(line,ids,1.16f,dp(49));else weight(line,cd,1.16f,dp(49));
-   bell=label("");bell.setPadding(dp(7),0,0,0);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(38),dp(40));bp.setMargins(dp(3),0,dp(3),0);if(selectedTab==FUTURE)line.addView(bell,bp);
-   bell.setOnClickListener(v->{if(event!=null)configure(event);});
+   if(archiveTab){cd=null;LinearLayout ids=tablePair("","",15,11);target=(TextView)ids.getChildAt(0);gc=(TextView)ids.getChildAt(1);weight(line,ids,1.16f,dp(49));}
+   else{target=null;gc=null;cd=tableLabel("",13,10,false);weight(line,cd,1.16f,dp(49));}
+   if(kind==FUTURE){bell=label("");bell.setPadding(dp(7),0,0,0);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(38),dp(40));bp.setMargins(dp(3),0,dp(3),0);line.addView(bell,bp);bell.setOnClickListener(v->{if(event!=null)configure(event);});}
+   else bell=null;
    View.OnLongClickListener longPress=v->{if(event==null)return false;if(archiveTab)archiveMenu(archiveEntries.get(event));else archiveEditor(event,null);return true;};
-   for(View v:new View[]{outer,line,st,qth,flag,name,freq,frequency,mode,utcTime,date,time,cd,target,gc})v.setOnLongClickListener(longPress);
-   outer.setTag(this);
+   for(View v:new View[]{outer,line,st,qth,flag,name,freq,frequency,mode,utcTime,date,time,cd,target,gc})if(v!=null)v.setOnLongClickListener(longPress);
+   outer.setTag(MainActivity.this);
   }
   void setLink(View v,String url){v.setOnClickListener(url==null?null:w->open(url));v.setClickable(url!=null);}
   void bind(Store.Event e,int position){
-   event=e;boolean enabled=selectedTab==FUTURE&&!offsets(e).isEmpty();boolean started=selectedTab==FUTURE&&ScheduleWindow.started(e.time,Instant.now());
+   event=e;boolean enabled=kind==FUTURE&&!offsets(e).isEmpty();boolean started=kind==FUTURE&&ScheduleWindow.started(e.time,Instant.now());
    line.setBackground(surface(started?0xff0a151d:enabled?ACTIVE:position%2==1?PANEL:ALT,started?0xff263943:enabled?0xff17828e:0xff304550,8));
    line.setAlpha(1f);
    setTextIfChanged(st,e.station);setLink(st,archiveTab?null:StationInfo.stationUrl(e.station,false));
@@ -391,13 +426,16 @@ public class MainActivity extends Activity {
  class RowAdapter extends BaseAdapter {
   public int getCount(){return visibleEvents.size();}
   public Store.Event getItem(int position){return visibleEvents.get(position);}
-  public long getItemId(int position){Store.Event e=getItem(position);return archiveTab?archiveEntries.get(e).id:calendarRowIds.get(e.key());}
+  public long getItemId(int position){Store.Event e=getItem(position);ArchiveEntry entry=archiveEntries.get(e);Long id=calendarRowIds.get(e.key());return archiveTab?(entry==null?position:entry.id):(id==null?position:id);}
   @Override public boolean hasStableIds(){return true;}
   public View getView(int position,View convertView,ViewGroup parent){
    RowHolder holder=convertView!=null&&convertView.getTag() instanceof RowHolder?(RowHolder)convertView.getTag():new RowHolder();
    holder.bind(getItem(position),position);return holder.outer;
   }
  }
+
+ }
+
  TextView tableLabel(String value,int max,int min,boolean bold){TextView v=label(value);v.setPadding(dp(3),0,dp(3),0);v.setGravity(Gravity.CENTER);if(bold)v.setTypeface(null,Typeface.BOLD);fit(v,max,min);return v;}
  void tableHeader(LinearLayout line,String name,float w){TextView v=tableLabel(name,12,8,true);weight(line,v,w,dp(34));}
  LinearLayout tablePair(String first,String second,int main,int sub){LinearLayout l=vertical();l.setGravity(Gravity.CENTER);l.setPadding(dp(2),0,dp(2),0);TextView f=tableLabel(first,main,10,true);TextView s=tableLabel(second,sub,9,false);s.setTextColor(MUTED);l.addView(f,new LinearLayout.LayoutParams(-1,dp(25)));l.addView(s,new LinearLayout.LayoutParams(-1,dp(20)));return l;}
@@ -429,7 +467,7 @@ public class MainActivity extends Activity {
    try{
     if(existing==null)archiveStore.insert(new ArchiveEntry(0,e,country,target,gc,body));else archiveStore.update(existing.edited(target,gc,body));
    }catch(RuntimeException ex){Toast.makeText(this,t("archive_error"),Toast.LENGTH_LONG).show();return;}
-   reloadArchive();if(archiveTab)render();d.dismiss();Toast.makeText(this,t(existing==null?"archive_added":"archive_saved"),Toast.LENGTH_SHORT).show();
+   reloadArchive();pages[ARCHIVE].render();d.dismiss();Toast.makeText(this,t(existing==null?"archive_added":"archive_saved"),Toast.LENGTH_SHORT).show();
   }));
   panel.setFocusableInTouchMode(true);panel.requestFocus();d.show();if(d.getWindow()!=null)d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
  }
@@ -445,7 +483,7 @@ public class MainActivity extends Activity {
     if(w==0){archiveEditor(e.event,e);return;}
     new AlertDialog.Builder(this).setTitle(t("archive_delete")).setMessage(t("archive_confirm")+"\n\n"+archiveMeta(e.event,e.country))
      .setNegativeButton(t("cancel"),null).setPositiveButton(t("delete"),(x,y)->{
-      try{archiveStore.remove(e.id);reloadArchive();render();Toast.makeText(this,t("archive_deleted"),Toast.LENGTH_SHORT).show();}
+      try{archiveStore.remove(e.id);reloadArchive();pages[ARCHIVE].render();Toast.makeText(this,t("archive_deleted"),Toast.LENGTH_SHORT).show();}
       catch(RuntimeException ex){Toast.makeText(this,t("archive_error"),Toast.LENGTH_LONG).show();}
      }).show();
    }).setNegativeButton(t("cancel"),null).show();
@@ -474,7 +512,7 @@ public class MainActivity extends Activity {
      android.content.SharedPreferences.Editor edit=p.edit().putString(key,value.toString());
      if(w==1){for(String k:p.getAll().keySet())if(k.startsWith("event:"+e.station+"|"))edit.remove(k);}
      edit.apply();
-     Store.schedule(this);render();
+     Store.schedule(this);pages[FUTURE].render();
     }).show();
   }).setNegativeButton(t("cancel"),null).show();
  }
