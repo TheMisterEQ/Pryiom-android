@@ -156,7 +156,7 @@ jobs:
           cat > /tmp/release-notes.md <<'NOTES'
           Android APK for the independent Priyom project.
 
-          - V1.7: schedule multi-selection, filtered select-all, batch reminders, completed archive status, batch archive editor, confirmed archive clear, fast scroll, compact landscape and in-place rotation.
+          - V1.7: schedule multi-selection, filtered select-all, batch reminders, completed archive status, scrollable batch archive editor (six forms per page), confirmed archive clear, fast scroll, background archive filtering, compact landscape and in-place rotation.
           - Archive Import and Export buttons, portable .priyom backups via Android's system file picker, validated checksum and transactional duplicate-safe merge. No extra storage permissions.
           - Android 8.0 (API 26) or newer; unchanged package ID pl.priyom.
           - Upcoming, Completed and Archive tabs with interactive finger-following horizontal transitions, animated taps, cancelled-drag snap-back and fixed header. Pages retain independent search, filters and scroll position; no full screen rebuild on tab change.

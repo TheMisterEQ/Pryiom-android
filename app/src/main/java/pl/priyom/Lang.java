@@ -6,6 +6,7 @@ final class Lang {
  static final String[] NAMES={"🇵🇱 Polski","🇬🇧 English","🇷🇺 Русский","🇩🇪 Deutsch","🇪🇸 Español","🇺🇦 Українська"};
  static final Map<String,String[]> WORDS=new HashMap<>();
  static {
+WORDS.put("fast_scroll",new String[]{"Szybkie przewijanie","Fast scroll","Быстрая прокрутка","Schnell scrollen","Desplazamiento rápido","Швидке прокручування"});
 WORDS.put("selected_count",new String[]{"Zaznaczono","Selected","Выбрано","Ausgewählt","Seleccionadas","Вибрано"});
 WORDS.put("select_all",new String[]{"Zaznacz/odznacz wszystkie","Select/deselect all","Выбрать/снять все","Alle aus-/abwählen","Seleccionar/deseleccionar todo","Вибрати/скасувати всі"});
 WORDS.put("manage_selected",new String[]{"Zarządzaj","Manage selected","Управление","Auswahl verwalten","Gestionar selección","Керувати вибраним"});
