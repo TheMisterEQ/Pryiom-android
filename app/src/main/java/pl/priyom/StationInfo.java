@@ -115,7 +115,7 @@ final class StationInfo {
  static String html(String url){
   HttpURLConnection c=null;
   try{
-   c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(7000);c.setReadTimeout(7000);c.setRequestProperty("User-Agent","Priyom-Android/1.7.5");
+   c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(7000);c.setReadTimeout(7000);c.setRequestProperty("User-Agent","Priyom-Android/1.7.6");
    if(c.getResponseCode()!=200)return "";
    try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
     byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){out.write(b,0,n);if(out.size()>2*1024*1024)return "";}return out.toString("UTF-8");

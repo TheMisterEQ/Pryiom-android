@@ -17,7 +17,7 @@ final class EventSelection {
 final class ArchiveMatch {
  static String key(Store.Event event){return event.station.toUpperCase(Locale.ROOT)+"|"+Double.toString(event.khz)+"|"+event.mode.toUpperCase(Locale.ROOT)+"|"+event.time.toEpochMilli();}
  static String key(ArchiveEntry entry){
-  if(entry.event.id.startsWith("priyom-log:")&&(entry.event.khz==0||entry.message.contains("UTC time unknown;")))return null;
+  if(entry.event.id.startsWith("priyom-log:")&&(entry.event.khz==0||entry.dateOnly))return null;
   return key(entry.event);
  }
 }

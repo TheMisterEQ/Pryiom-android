@@ -7,7 +7,7 @@ final class ArchiveEntry {
  final long id;
  final Store.Event event;
  final String country,target,gc,message;
- final int groupMode; private volatile MessageGroups.Result validation;
+ final int groupMode; final boolean dateOnly; private volatile MessageGroups.Result validation;
  ArchiveEntry(long id,Store.Event event,String country,String target,String gc,String message){
   this(id,event,country,target,gc,message,MessageGroups.AUTO);
  }
@@ -16,6 +16,7 @@ final class ArchiveEntry {
   this.id=id;this.event=Objects.requireNonNull(event);this.country=Objects.requireNonNull(country);
   this.target=Objects.requireNonNull(target).trim();this.gc=Objects.requireNonNull(gc).trim();this.message=Objects.requireNonNull(message);
   if(!validCount(this.gc))throw new IllegalArgumentException("Invalid group count");
+  dateOnly=TableTime.dateOnly(event.id,event.desc,this.message);
  }
  static boolean validCount(String value){return value!=null&&(value.isEmpty()||value.matches("[0-9]{1,9}"));}
  static boolean validMode(int mode){return mode==MessageGroups.AUTO||mode==MessageGroups.OFF||mode>=3&&mode<=6;}

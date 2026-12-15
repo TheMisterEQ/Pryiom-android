@@ -6,6 +6,8 @@ final class Lang {
  static final String[] NAMES={"🇵🇱 Polski","🇬🇧 English","🇷🇺 Русский","🇩🇪 Deutsch","🇪🇸 Español","🇺🇦 Українська"};
  static final Map<String,String[]> WORDS=new HashMap<>();
  static {
+WORDS.put("time_toggle",new String[]{"Zmień strefę czasu UTC / LOCAL","Switch UTC / LOCAL time","Переключить UTC / LOCAL","UTC / LOCAL umschalten","Cambiar UTC / LOCAL","Перемкнути UTC / LOCAL"});
+WORDS.put("time_local",new String[]{"Godzina lokalna","Local time","Местное время","Ortszeit","Hora local","Місцевий час"});
 WORDS.put("quality_status",new String[]{"Poprawność wiadomości","Message validation","Проверка сообщения","Nachrichtenprüfung","Validación del mensaje","Перевірка повідомлення"});
 WORDS.put("quality_good",new String[]{"Zgodna","Valid structure","Соответствует","Struktur korrekt","Estructura válida","Структура правильна"});
 WORDS.put("quality_warning",new String[]{"Niezgodność","Mismatch","Несоответствие","Abweichung","Inconsistencia","Невідповідність"});
@@ -45,11 +47,11 @@ WORDS.put("backup_picker_error",new String[]{"Brak systemowego wyboru pliku","No
 WORDS.put("backup_import_error",new String[]{"Nie udało się zaimportować. Archiwum pozostaje bez zmian.","Import failed. Archive unchanged.","Ошибка импорта. Архив не изменён.","Import fehlgeschlagen. Archiv unverändert.","Error de importación. Archivo sin cambios.","Помилка імпорту. Архів не змінено."});
 WORDS.put("backup_export_error",new String[]{"Nie udało się zapisać kopii archiwum","Could not save archive backup","Не удалось сохранить копию архива","Archivsicherung fehlgeschlagen","No se pudo guardar la copia","Не вдалося зберегти копію архіву"});
 WORDS.put("elapsed_since_end",new String[]{"Czas od zakończenia","Time since end","Время после конца","Zeit seit Ende","Tiempo desde el fin","Час після завершення"});
-WORDS.put("future_tab",new String[]{"Przyszłe","Upcoming","Будущие","Bevorstehend","Próximas","Майбутні"});
+WORDS.put("future_tab",new String[]{"Nadchodzące","Upcoming","Будущие","Bevorstehend","Próximas","Майбутні"});
 WORDS.put("completed_tab",new String[]{"Zakończone","Completed","Завершённые","Beendet","Finalizadas","Завершені"});
 WORDS.put("archive_short",new String[]{"Archiwum","Archive","Архив","Archiv","Archivo","Архів"});
 WORDS.put("completed_empty",new String[]{"Brak zakończonych emisji","No completed transmissions","Нет завершённых передач","Keine beendeten Sendungen","No hay emisiones finalizadas","Немає завершених передач"});
-WORDS.put("future_empty",new String[]{"Brak przyszłych emisji","No upcoming transmissions","Нет будущих передач","Keine bevorstehenden Sendungen","No hay próximas emisiones","Немає майбутніх передач"});
+WORDS.put("future_empty",new String[]{"Brak nadchodzących emisji","No upcoming transmissions","Нет будущих передач","Keine bevorstehenden Sendungen","No hay próximas emisiones","Немає майбутніх передач"});
 WORDS.put("archive_tab",new String[]{"Archiwum transmisji","Transmission Archive","Архив передач","Sendungsarchiv","Archivo de transmisiones","Архів передач"});
 WORDS.put("archive_search",new String[]{"Szukaj w archiwum…","Search archive…","Поиск в архиве…","Archiv durchsuchen…","Buscar en el archivo…","Пошук в архіві…"});
 WORDS.put("saved_count",new String[]{"Zapisane","Saved","Сохранено","Gespeichert","Guardadas","Збережено"});
