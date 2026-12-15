@@ -156,15 +156,16 @@ jobs:
           cat > /tmp/release-notes.md <<'NOTES'
           Android APK for the independent Priyom project.
 
-          - V1.7: schedule multi-selection, filtered select-all, batch reminders, completed archive status, scrollable batch archive editor (six forms per page), confirmed archive clear, fast scroll, background archive filtering, compact landscape and in-place rotation.
+          - V1.7.1: narrow fast-scroll gutter, wider UTC/countdown columns, continuous batch editor without pagination, archive multi-selection and transactional batch edit/delete, single-record preview actions.
+          - V1.7: schedule multi-selection, filtered select-all, batch reminders, completed archive status, confirmed archive clear, fast scroll, background archive filtering, compact landscape and in-place rotation.
           - Archive Import and Export buttons, portable .priyom backups via Android's system file picker, validated checksum and transactional duplicate-safe merge. No extra storage permissions.
           - Android 8.0 (API 26) or newer; unchanged package ID pl.priyom.
           - Upcoming, Completed and Archive tabs with interactive finger-following horizontal transitions, animated taps, cancelled-drag snap-back and fixed header. Pages retain independent search, filters and scroll position; no full screen rebuild on tab change.
           - Manual archiving from both calendar tabs; optimized row allocation, correct recycled-row timer binding, cached event labels/keys and clock formatters. Calendar downloads update calendar pages only; archive search caches are retained.
           - Restored the original single calendar request starting at 00:00 UTC today and ending three UTC days later. Upcoming and Completed use the same downloaded response, partitioned locally; no separate historical query. Ongoing events remain in Upcoming until scheduled end (or start if end is absent). Available history depends on the source response.
           - No retention timer; completed events have independent search and filters, no bells, and a live negative elapsed timer from the scheduled end. The banner and schedule/refresh buttons appear only in Upcoming. Tests cover the original request URL, partition boundaries, scheduled end, completion ordering, elapsed timers and UTC midnight.
-          - Long-press schedule rows to save Target, Group Count and multiline Message; archived station metadata and UTC time are retained in a local SQLite database.
-          - Tap an archived record to view it; long-press to edit or delete with confirmation.
+          - Tap the archive action on completed rows to save Target, Group Count and multiline Message; long-press selects rows. Archived station metadata and UTC time are retained in a local SQLite database.
+          - Tap an archived record to view, edit or delete it; long-press enters multi-selection, with filtered select-all and batch actions.
           - Separate search/filters; archive has no artwork, refresh controls, countdown or notification bells.
           - Notification permission requested at first launch, not when configuring reminders.
           - Archive record and QTH regression tests run before publishing; physical-device database/UI tests remain necessary.
