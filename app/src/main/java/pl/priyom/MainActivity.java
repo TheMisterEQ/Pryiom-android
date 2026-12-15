@@ -342,7 +342,7 @@ public class MainActivity extends Activity {
   final int kind;
   final boolean archiveTab;
   LinearLayout view;
-  ListView rows; RowAdapter adapter; TextView refreshButton,filterButton,globalBell,archiveEmpty,importButton,exportButton,selectionCount,manageButton; LinearLayout selectionBar; EditText search;
+  ListView rows; RowAdapter adapter; TextView refreshButton,filterButton,globalBell,archiveEmpty,importButton,exportButton,selectionCount,manageButton; LinearLayout selectionBar,backupFooter; EditText search;
   String fStation="",fCountry="",fMode="",fMin="",fMax="",fFrom="",fTo="",fTarget="",fGc="";
   int fAlarm=0,total=0,matchingTotal=0;
   final List<Store.Event> visibleEvents=new ArrayList<>();
@@ -360,14 +360,16 @@ public class MainActivity extends Activity {
   }
   void redraw(){if(adapter!=null)adapter.notifyDataSetChanged();updateSelectionUi();}
   void cancelSelection(){selection.clear();redraw();}
-  void select(Store.Event e,boolean start){if(!visibleKeys.contains(e.key()))return;if(start&&!selection.active)selection.start(e.key());else selection.toggle(e.key());redraw();}
+  String selectionKey(Store.Event e){if(!archiveTab)return e.key();ArchiveEntry a=archiveEntries.get(e);return a==null?null:Long.toString(a.id);}
+   void select(Store.Event e,boolean start){String key=selectionKey(e);if(key==null||!visibleKeys.contains(key))return;if(start&&!selection.active)selection.start(key);else selection.toggle(key);redraw();}
   void updateSelectionUi(){
-   if(archiveTab||globalBell==null)return;
+   if(globalBell==null)return;
    if(selectionBar!=null){selectionBar.setVisibility(selection.active?View.VISIBLE:View.GONE);setTextIfChanged(selectionCount,t("selected_count")+": "+selection.size());manageButton.setEnabled(selection.size()>0);manageButton.setAlpha(selection.size()>0?1f:0.45f);}
-   updateGlobalBell();
-  }
-  List<Store.Event> selectedEvents(){List<Store.Event> result=new ArrayList<>();for(Store.Event e:visibleEvents)if(selection.contains(e.key()))result.add(e);return result;}
-  void manageSelected(){if(selection.size()==0)return;if(kind==FUTURE)batchReminders(this,selectedEvents());else batchArchive(this,selectedEvents());}
+   if(backupFooter!=null)backupFooter.setVisibility(selection.active?View.GONE:View.VISIBLE);
+    updateGlobalBell();
+   }
+   List<Store.Event> selectedEvents(){List<Store.Event> result=new ArrayList<>();for(Store.Event e:visibleEvents)if(selection.contains(selectionKey(e)))result.add(e);return result;}
+  void manageSelected(){if(selection.size()==0)return;if(kind==FUTURE)batchReminders(this,selectedEvents());else if(archiveTab)manageArchive(this,selectedEvents());else batchArchive(this,selectedEvents());}
   void updateBackupButtons(){
    if(importButton==null||exportButton==null)return;boolean enabled=!backupBusy.get();
    if(importButton.isEnabled()!=enabled){importButton.setEnabled(enabled);exportButton.setEnabled(enabled);importButton.setAlpha(enabled?1f:0.45f);exportButton.setAlpha(enabled?1f:0.45f);}
@@ -392,19 +394,19 @@ public class MainActivity extends Activity {
   ImageButton clearSearch=new ImageButton(MainActivity.this);clearSearch.setBackgroundColor(Color.TRANSPARENT);clearSearch.setImageResource(R.drawable.ic_clear_search);clearSearch.setColorFilter(MUTED);clearSearch.setScaleType(ImageView.ScaleType.CENTER);clearSearch.setContentDescription(t("clear_search"));clearSearch.setVisibility(query.isEmpty()?View.GONE:View.VISIBLE);clearSearch.setOnClickListener(v->{search.setText("");h.removeCallbacks(delayedSearch);render();if(rows!=null)rows.setSelection(0);});searchBox.addView(clearSearch,new LinearLayout.LayoutParams(dp(36),dp(compact()?34:42)));weight(find,searchBox,1,dp(compact()?34:42));
   filterButton=control("",()->filters());filterButton.setContentDescription(t("filters"));icon(filterButton,R.drawable.ic_filters,CYAN,23);filterButton.setPadding(dp(10),0,0,0);LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(dp(43),dp(compact()?34:42));fp.leftMargin=dp(5);find.addView(filterButton,fp);if(kind==FUTURE&&compact()){refreshButton=control(t("refresh"),()->refresh());fit(refreshButton,13,9);refreshButton.setEnabled(!busy);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(dp(90),dp(34));rp.leftMargin=dp(5);find.addView(refreshButton,rp);}root.addView(find);
   search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){clearSearch.setVisibility(s.length()==0?View.GONE:View.VISIBLE);h.removeCallbacks(delayedSearch);h.postDelayed(delayedSearch,180);}public void afterTextChanged(Editable e){}});
-  LinearLayout header=horizontal();header.setPadding(dp(3),0,dp(21),0);
-  tableHeader(header,t("station"),0.84f);tableHeader(header,"QTH",1.14f);tableHeader(header,"kHz / "+t("mode"),1.28f);tableHeader(header,"UTC",0.98f);if(archiveTab)tableHeader(header,"Target / GC",1.16f);else if(completedTab()){TextView elapsedHeader=tableLabel(t("elapsed_since_end"),12,8,true);elapsedHeader.setSingleLine(false);elapsedHeader.setMaxLines(2);weight(header,elapsedHeader,1.16f,dp(compact()?26:34));}else tableHeader(header,t("countdown"),1.16f);
-  if(!archiveTab){globalBell=label("");globalBell.setPadding(dp(12),0,0,0);globalBell.setGravity(Gravity.CENTER_VERTICAL);globalBell.setOnClickListener(v->{if(selection.active){selection.toggleAll(visibleKeys);redraw();}else if(kind==FUTURE)toggleGlobal();});globalBell.setOnLongClickListener(v->{if(selection.active){selection.toggleAll(visibleKeys);redraw();}else if(kind==FUTURE)showExactAlarmHelp(true);return true;});globalBell.setFocusable(true);header.addView(globalBell,new LinearLayout.LayoutParams(dp(44),dp(compact()?26:34)));updateGlobalBell();}root.addView(header);
+  LinearLayout header=horizontal();header.setPadding(dp(3),0,dp(11),0);
+  tableHeader(header,t("station"),0.84f);tableHeader(header,"QTH",1.04f);tableHeader(header,"kHz / "+t("mode"),1.20f);tableHeader(header,"UTC",1.04f);if(archiveTab)tableHeader(header,"Target / GC",1.46f);else if(completedTab()){TextView elapsedHeader=tableLabel(t("elapsed_since_end"),12,8,true);elapsedHeader.setSingleLine(false);elapsedHeader.setMaxLines(2);elapsedHeader.setHorizontallyScrolling(false);weight(header,elapsedHeader,1.46f,dp(compact()?26:34));}else tableHeader(header,t("countdown"),1.46f);
+  {globalBell=label("");globalBell.setPadding(dp(7),0,0,0);globalBell.setGravity(Gravity.CENTER_VERTICAL);globalBell.setOnClickListener(v->{if(selection.active){selection.toggleAll(visibleKeys);redraw();}else if(kind==FUTURE)toggleGlobal();});globalBell.setOnLongClickListener(v->{if(selection.active){selection.toggleAll(visibleKeys);redraw();}else if(kind==FUTURE)showExactAlarmHelp(true);return true;});globalBell.setFocusable(true);header.addView(globalBell,new LinearLayout.LayoutParams(dp(36),dp(compact()?26:34)));updateGlobalBell();}root.addView(header);
   View rule=new View(MainActivity.this);rule.setBackgroundColor(CYAN);root.addView(rule,new LinearLayout.LayoutParams(-1,dp(2)));
-  rows=new ListView(MainActivity.this);rows.setDivider(null);rows.setDividerHeight(0);rows.setCacheColorHint(Color.TRANSPARENT);rows.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));rows.setItemsCanFocus(true);rows.setVerticalScrollBarEnabled(false);adapter=new RowAdapter();rows.setAdapter(adapter);FrameLayout listFrame=new FrameLayout(MainActivity.this);FrameLayout.LayoutParams listParams=new FrameLayout.LayoutParams(-1,-1);listParams.rightMargin=dp(18);listFrame.addView(rows,listParams);fastHandle=new FastScrollHandle(MainActivity.this,rows);fastHandle.setContentDescription(t("fast_scroll"));listFrame.addView(fastHandle,new FrameLayout.LayoutParams(dp(18),-1,Gravity.RIGHT));archiveEmpty=label("");archiveEmpty.setGravity(Gravity.CENTER);archiveEmpty.setTextColor(MUTED);archiveEmpty.setVisibility(View.GONE);listFrame.addView(archiveEmpty,new FrameLayout.LayoutParams(-1,-1));root.addView(listFrame,new LinearLayout.LayoutParams(-1,0,1));
-  if(!archiveTab){
-   selectionBar=horizontal();selectionBar.setPadding(dp(3),dp(3),dp(3),dp(2));selectionBar.setBackground(surface(PANEL,CYAN,7));
+  rows=new ListView(MainActivity.this);rows.setDivider(null);rows.setDividerHeight(0);rows.setCacheColorHint(Color.TRANSPARENT);rows.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));rows.setItemsCanFocus(true);rows.setVerticalScrollBarEnabled(false);adapter=new RowAdapter();rows.setAdapter(adapter);FrameLayout listFrame=new FrameLayout(MainActivity.this);FrameLayout.LayoutParams listParams=new FrameLayout.LayoutParams(-1,-1);listParams.rightMargin=dp(8);listFrame.addView(rows,listParams);fastHandle=new FastScrollHandle(MainActivity.this,rows);fastHandle.setContentDescription(t("fast_scroll"));listFrame.addView(fastHandle,new FrameLayout.LayoutParams(dp(8),-1,Gravity.RIGHT));archiveEmpty=label("");archiveEmpty.setGravity(Gravity.CENTER);archiveEmpty.setTextColor(MUTED);archiveEmpty.setVisibility(View.GONE);listFrame.addView(archiveEmpty,new FrameLayout.LayoutParams(-1,-1));root.addView(listFrame,new LinearLayout.LayoutParams(-1,0,1));
+  {
+    selectionBar=horizontal();selectionBar.setPadding(dp(3),dp(3),dp(3),dp(2));selectionBar.setBackground(surface(PANEL,CYAN,7));
    TextView close=control("×",()->cancelSelection());close.setContentDescription(t("cancel"));selectionBar.addView(close,new LinearLayout.LayoutParams(dp(38),dp(36)));
    selectionCount=label("");weight(selectionBar,selectionCount,1,dp(36));manageButton=control(t("manage_selected"),()->manageSelected());fit(manageButton,13,9);selectionBar.addView(manageButton,new LinearLayout.LayoutParams(dp(138),dp(36)));
    root.addView(selectionBar,new LinearLayout.LayoutParams(-1,dp(42)));selectionBar.setVisibility(View.GONE);
   }
   if(archiveTab){
-   LinearLayout footer=horizontal();footer.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);footer.setPadding(0,dp(5),dp(3),dp(3));
+   LinearLayout footer=horizontal();backupFooter=footer;footer.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);footer.setPadding(0,dp(5),dp(3),dp(3));
    importButton=control(t("backup_import"),()->pickArchiveFile(false));exportButton=control(t("backup_export"),()->pickArchiveFile(true));
    for(TextView button:new TextView[]{importButton,exportButton}){fit(button,13,9);button.setFocusable(true);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(104),dp(compact()?32:44));bp.leftMargin=dp(6);footer.addView(button,bp);}
    root.addView(footer,new LinearLayout.LayoutParams(-1,dp(compact()?40:54)));updateBackupButtons();
@@ -416,6 +418,7 @@ public class MainActivity extends Activity {
 
  void updateGlobalBell(){
   if(globalBell==null)return;
+   globalBell.setVisibility(archiveTab&&!selection.active?View.GONE:View.VISIBLE);if(archiveTab&&!selection.active)return;
   if(selection.active){int state=selection.state(visibleKeys.size());icon(globalBell,state==2?R.drawable.ic_check_on:state==1?R.drawable.ic_check_partial:R.drawable.ic_check_off,CYAN,22);globalBell.setContentDescription(t("select_all"));return;}
   if(completedTab()){icon(globalBell,R.drawable.ic_archive,MUTED,22);globalBell.setContentDescription(t("archive_short"));return;}
   boolean enabled=Store.globalEnabled(MainActivity.this);
@@ -506,7 +509,7 @@ public class MainActivity extends Activity {
   if(terms.isEmpty()&&!hasFilters()){applyArchiveResults(archivedEvents,archivedEvents.size(),generation);return;}
   final List<ArchiveEntry> snapshot=new ArrayList<>(archivedEvents.size());
   for(Store.Event e:archivedEvents){ArchiveEntry a=archiveEntries.get(e);if(a!=null)snapshot.add(a);}
-  if(!visibleEvents.isEmpty()&&!archiveEntries.containsKey(visibleEvents.get(0))){visibleEvents.clear();adapter.notifyDataSetChanged();}
+  if(!visibleEvents.isEmpty()&&!archiveEntries.containsKey(visibleEvents.get(0))){visibleEvents.clear();visibleKeys.clear();adapter.notifyDataSetChanged();}
   pendingArchiveSearch=archiveSearchWorker.submit(()->{
    List<Store.Event> result=new ArrayList<>();Map<String,String> aliases=new HashMap<>();
    for(ArchiveEntry a:snapshot){
@@ -527,7 +530,7 @@ public class MainActivity extends Activity {
  }
  void applyArchiveResults(List<Store.Event> result,int count,int generation){
   if(generation!=archiveSearchGeneration||adapter==null)return;
-  visibleEvents.clear();visibleEvents.addAll(result);total=count;matchingTotal=result.size();adapter.notifyDataSetChanged();
+  visibleEvents.clear();visibleEvents.addAll(result);visibleKeys.clear();for(Store.Event e:result){String key=selectionKey(e);if(key!=null)visibleKeys.add(key);}if(selection.active)selection.retain(visibleKeys);total=count;matchingTotal=result.size();adapter.notifyDataSetChanged();updateSelectionUi();
   if(pendingPosition>=0){if(!result.isEmpty())rows.setSelectionFromTop(Math.min(pendingPosition,result.size()-1),pendingOffset);pendingPosition=-1;}
   if(fastHandle!=null)fastHandle.refresh();if(selectedTab==ARCHIVE)updateHeader();
   archiveEmpty.setText(t(count==0?"archive_empty":"archive_no_results"));archiveEmpty.setVisibility(result.isEmpty()?View.VISIBLE:View.GONE);
@@ -543,20 +546,19 @@ public class MainActivity extends Activity {
    st=tableLabel("",15,10,true);weight(line,st,0.84f,rowHeight());
    qth=compact()?horizontal():vertical();qth.setGravity(Gravity.CENTER);qth.setPadding(dp(2),0,dp(2),0);
    flag=tableLabel("",18,14,false);qth.addView(flag,new LinearLayout.LayoutParams(compact()?dp(30):-1,dp(23)));
-   name=label("");name.setGravity(Gravity.CENTER);name.setTextColor(MUTED);name.setPadding(0,0,0,0);name.setMaxLines(2);name.setAutoSizeTextTypeUniformWithConfiguration(8,11,1,TypedValue.COMPLEX_UNIT_SP);if(compact())weight(qth,name,1,dp(30));else qth.addView(name,new LinearLayout.LayoutParams(-1,dp(26)));weight(line,qth,1.14f,rowHeight());
-   freq=tablePair("","",15,12);frequency=(TextView)freq.getChildAt(0);mode=(TextView)freq.getChildAt(1);weight(line,freq,1.28f,rowHeight());
-   utcTime=compact()?horizontal():vertical();utcTime.setGravity(Gravity.CENTER);utcTime.setPadding(dp(3),0,dp(3),0);date=tableLabel("",11,9,false);date.setTextColor(MUTED);time=tableLabel("",15,10,true);if(compact()){weight(utcTime,time,1,dp(30));weight(utcTime,date,1,dp(30));}else{utcTime.addView(time,new LinearLayout.LayoutParams(-1,dp(25)));utcTime.addView(date,new LinearLayout.LayoutParams(-1,dp(20)));}weight(line,utcTime,0.98f,rowHeight());
-   if(archiveTab){cd=null;LinearLayout ids=tablePair("","",15,11);target=(TextView)ids.getChildAt(0);gc=(TextView)ids.getChildAt(1);weight(line,ids,1.16f,rowHeight());}
-   else{target=null;gc=null;cd=tableLabel("",13,10,false);weight(line,cd,1.16f,rowHeight());}
-   if(!archiveTab){bell=label("");bell.setPadding(dp(7),0,0,0);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(38),dp(compact()?34:40));bp.setMargins(dp(3),0,dp(3),0);line.addView(bell,bp);bell.setOnClickListener(v->{if(event==null)return;if(selection.active){select(event,false);return;}if(kind==FUTURE)configure(event);else{ArchiveEntry saved=savedEmission(event);if(saved==null){if(archiveAvailable())archiveEditor(event,null);}else viewArchive(saved);}});}
-   else bell=null;
-   View.OnLongClickListener longPress=v->{if(event==null)return false;if(archiveTab)archiveMenu(archiveEntries.get(event));else select(event,true);return true;};
+   name=label("");name.setGravity(Gravity.CENTER);name.setTextColor(MUTED);name.setPadding(0,0,0,0);name.setMaxLines(2);name.setAutoSizeTextTypeUniformWithConfiguration(8,11,1,TypedValue.COMPLEX_UNIT_SP);if(compact())weight(qth,name,1,dp(30));else qth.addView(name,new LinearLayout.LayoutParams(-1,dp(26)));weight(line,qth,1.04f,rowHeight());
+   freq=tablePair("","",15,12);frequency=(TextView)freq.getChildAt(0);mode=(TextView)freq.getChildAt(1);weight(line,freq,1.20f,rowHeight());
+   utcTime=compact()?horizontal():vertical();utcTime.setGravity(Gravity.CENTER);utcTime.setPadding(dp(3),0,dp(3),0);date=tableLabel("",11,9,false);date.setTextColor(MUTED);time=tableLabel("",15,10,true);if(compact()){weight(utcTime,time,1,dp(30));weight(utcTime,date,1,dp(30));}else{utcTime.addView(time,new LinearLayout.LayoutParams(-1,dp(25)));utcTime.addView(date,new LinearLayout.LayoutParams(-1,dp(20)));}weight(line,utcTime,1.04f,rowHeight());
+   if(archiveTab){cd=null;LinearLayout ids=tablePair("","",15,11);target=(TextView)ids.getChildAt(0);gc=(TextView)ids.getChildAt(1);weight(line,ids,1.46f,rowHeight());}
+   else{target=null;gc=null;cd=tableLabel("",13,8,false);cd.setPadding(0,0,0,0);weight(line,cd,1.46f,rowHeight());}
+   {bell=label("");bell.setPadding(dp(6),0,0,0);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(32),dp(compact()?34:40));bp.setMargins(dp(2),0,dp(2),0);line.addView(bell,bp);bell.setOnClickListener(v->{if(event==null)return;if(selection.active){select(event,false);return;}if(archiveTab){viewArchive(archiveEntries.get(event));return;}if(kind==FUTURE)configure(event);else{ArchiveEntry saved=savedEmission(event);if(saved==null){if(archiveAvailable())archiveEditor(event,null);}else viewArchive(saved);}});}
+   View.OnLongClickListener longPress=v->{if(event==null)return false;select(event,true);return true;};
    for(View v:new View[]{outer,line,st,qth,flag,name,freq,frequency,mode,utcTime,date,time,cd,target,gc,bell})if(v!=null)v.setOnLongClickListener(longPress);
    outer.setTag(this);
   }
   void setLink(View v,String url){v.setOnClickListener(url==null?null:w->open(url));v.setClickable(url!=null);}
   void bind(Store.Event e,int position){
-   event=e;boolean saved=completedTab()&&savedEmission(e)!=null;boolean enabled=kind==FUTURE&&!offsets(e).isEmpty()||saved;boolean chosen=selection.active&&selection.contains(e.key());boolean started=kind==FUTURE&&ScheduleWindow.started(e.time,Instant.now());
+   event=e;boolean saved=completedTab()&&savedEmission(e)!=null;boolean enabled=kind==FUTURE&&!offsets(e).isEmpty()||saved;boolean chosen=selection.active&&selection.contains(selectionKey(e));boolean started=kind==FUTURE&&ScheduleWindow.started(e.time,Instant.now());
    line.setBackground(surface(chosen?ACTIVE:started?0xff0a151d:enabled?ACTIVE:position%2==1?PANEL:ALT,chosen?CYAN:started?0xff263943:enabled?0xff17828e:0xff304550,8));
    line.setAlpha(1f);
    setTextIfChanged(st,e.station);setLink(st,archiveTab?null:StationInfo.stationUrl(e.station,false));
@@ -565,7 +567,8 @@ public class MainActivity extends Activity {
    setTextIfChanged(frequency,e.khz==0?t("scan"):Store.frequency(e).replace(" kHz",""));setTextIfChanged(mode,e.mode);setLink(freq,archiveTab?null:StationInfo.webSdr(e));
    setTextIfChanged(date,DATE_FMT.format(e.time));setTextIfChanged(time,eventTime(e));setLink(utcTime,archiveTab?null:StationInfo.stationUrl(e.station,true));
    if(archiveTab){ArchiveEntry entry=archiveEntries.get(e);if(entry==null)return;setTextIfChanged(target,entry.target.isEmpty()?"—":entry.target);setTextIfChanged(gc,"GC: "+(entry.gc.isEmpty()?"—":entry.gc));
-    View.OnClickListener preview=v->viewArchive(entry);for(View v:new View[]{outer,line,st,qth,flag,name,freq,frequency,mode,utcTime,date,time,target,gc})v.setOnClickListener(preview);return;
+    bell.setVisibility(selection.active?View.VISIBLE:View.GONE);if(selection.active){icon(bell,chosen?R.drawable.ic_check_on:R.drawable.ic_check_off,chosen?CYAN:MUTED,20);bell.setBackground(surface(0x00000000,chosen?CYAN:EDGE,6));bell.setContentDescription(t("selected_count")+" "+e.station);}
+     View.OnClickListener preview=v->{if(selection.active)select(e,false);else viewArchive(entry);};for(View v:new View[]{outer,line,st,qth,flag,name,freq,frequency,mode,utcTime,date,time,target,gc})v.setOnClickListener(preview);return;
    }
    // Each child handles long press, so forward its normal tap explicitly as well.
    String frequencyUrl=StationInfo.webSdr(e),scheduleUrl=StationInfo.stationUrl(e.station,true);
@@ -577,7 +580,7 @@ public class MainActivity extends Activity {
    cd.setTypeface(started?Typeface.DEFAULT:Typeface.MONOSPACE,enabled&&!started?Typeface.BOLD:Typeface.NORMAL);cd.setTextColor(enabled&&!started?CYAN:MUTED);setTextIfChanged(cd,countdown(e,Instant.now()));
    }
    int symbol=selection.active?(chosen?R.drawable.ic_check_on:R.drawable.ic_check_off):completedTab()?(saved?R.drawable.ic_archive_saved:R.drawable.ic_archive):(enabled?R.drawable.ic_bell:R.drawable.ic_bell_off);
-   boolean lit=selection.active?chosen:enabled;icon(bell,symbol,lit?CYAN:MUTED,23);bell.setContentDescription(selection.active?t("selected_count")+" "+e.station:t(completedTab()?"archive_short":"notifications")+" "+e.station+" "+t(lit?"on":"off"));bell.setBackground(surface(0x00000000,lit?CYAN:EDGE,6));
+   boolean lit=selection.active?chosen:enabled;icon(bell,symbol,lit?CYAN:MUTED,20);bell.setContentDescription(selection.active?t("selected_count")+" "+e.station:t(completedTab()?"archive_short":"notifications")+" "+e.station+" "+t(lit?"on":"off"));bell.setBackground(surface(0x00000000,lit?CYAN:EDGE,6));
    if(selection.active){View.OnClickListener choose=v->select(e,false);for(View v:new View[]{outer,line,st,qth,flag,name,freq,frequency,mode,utcTime,date,time,cd})v.setOnClickListener(choose);}
   }
  }
@@ -594,7 +597,7 @@ public class MainActivity extends Activity {
 
  }
 
- TextView tableLabel(String value,int max,int min,boolean bold){TextView v=label(value);v.setPadding(dp(3),0,dp(3),0);v.setGravity(Gravity.CENTER);if(bold)v.setTypeface(null,Typeface.BOLD);fit(v,max,min);return v;}
+ TextView tableLabel(String value,int max,int min,boolean bold){TextView v=label(value);v.setPadding(dp(3),0,dp(3),0);v.setGravity(Gravity.CENTER);if(bold)v.setTypeface(null,Typeface.BOLD);fit(v,max,min);v.setHorizontallyScrolling(false);v.setMaxLines(1);return v;}
  void tableHeader(LinearLayout line,String name,float w){TextView v=tableLabel(name,12,8,true);weight(line,v,w,dp(compact()?26:34));}
  LinearLayout tablePair(String first,String second,int main,int sub){LinearLayout l=compact()?horizontal():vertical();l.setGravity(Gravity.CENTER);l.setPadding(dp(2),0,dp(2),0);TextView f=tableLabel(first,main,10,true);TextView s=tableLabel(second,sub,9,false);s.setTextColor(MUTED);if(compact()){weight(l,f,1.3f,dp(34));weight(l,s,1,dp(34));}else{l.addView(f,new LinearLayout.LayoutParams(-1,dp(25)));l.addView(s,new LinearLayout.LayoutParams(-1,dp(20)));}return l;}
  EditText archiveField(LinearLayout panel,String hint,String value,boolean numeric,boolean multi){
@@ -635,20 +638,25 @@ public class MainActivity extends Activity {
   if(e==null)return;LinearLayout panel=vertical();panel.setPadding(dp(18),dp(5),dp(18),dp(10));ScrollView scroll=new ScrollView(this);scroll.addView(panel);
   panel.addView(label(archiveMeta(e.event,e.country)));panel.addView(label(t("target")+": "+(e.target.isEmpty()?"—":e.target)));panel.addView(label(t("group_count")+": "+(e.gc.isEmpty()?"—":e.gc)));
   panel.addView(label(t("message")));TextView body=label(e.message.isEmpty()?"—":e.message);body.setTypeface(Typeface.MONOSPACE);body.setTextIsSelectable(true);body.setPadding(dp(10),dp(10),dp(10),dp(10));body.setBackground(surface(BG,EDGE,7));panel.addView(body);
-  new AlertDialog.Builder(this).setTitle(e.event.station+" • "+Store.frequency(e.event)).setView(scroll).setPositiveButton(t("close"),null).show();
+  new AlertDialog.Builder(this).setTitle(e.event.station+" • "+Store.frequency(e.event)).setView(scroll).setNeutralButton(t("delete"),(d,w)->confirmArchiveDelete(null,Collections.singletonList(e))).setNegativeButton(t("archive_edit"),(d,w)->archiveEditor(e.event,e)).setPositiveButton(t("close"),null).show();
  }
- void archiveMenu(ArchiveEntry e){
-  if(e==null)return;new AlertDialog.Builder(this).setTitle(e.event.station+" • "+Store.frequency(e.event))
-   .setItems(new String[]{t("archive_edit"),t("archive_delete")},(d,w)->{
-    if(w==0){archiveEditor(e.event,e);return;}
-    new AlertDialog.Builder(this).setTitle(t("archive_delete")).setMessage(t("archive_confirm")+"\n\n"+archiveMeta(e.event,e.country))
-     .setNegativeButton(t("cancel"),null).setPositiveButton(t("delete"),(x,y)->{
-      if(!archiveAvailable())return;try{archiveStore.remove(e.id);archiveChanged();Toast.makeText(this,t("archive_deleted"),Toast.LENGTH_SHORT).show();}
-      catch(RuntimeException ex){Toast.makeText(this,t("archive_error"),Toast.LENGTH_LONG).show();}
-     }).show();
+ void confirmArchiveDelete(Page page,List<ArchiveEntry> entries){
+   if(entries.isEmpty()||!archiveAvailable())return;
+   String message=entries.size()==1?t("archive_confirm")+"\n\n"+archiveMeta(entries.get(0).event,entries.get(0).country):t("archive_batch_confirm")+"\n\n"+t("selected_count")+": "+entries.size();
+   new AlertDialog.Builder(this).setTitle(t("archive_delete")).setMessage(message).setNegativeButton(t("cancel"),null).setPositiveButton(t("delete"),(d,w)->{
+    if(!archiveAvailable())return;try{archiveStore.removeAll(entries);if(page!=null)page.cancelSelection();archiveChanged();Toast.makeText(this,t("archive_deleted")+": "+entries.size(),Toast.LENGTH_SHORT).show();}
+    catch(RuntimeException ex){Toast.makeText(this,t("archive_error"),Toast.LENGTH_LONG).show();}
+   }).show();
+  }
+  void manageArchive(Page page,List<Store.Event> selected){
+   if(!archiveAvailable())return;List<ArchiveEntry> entries=new ArrayList<>();for(Store.Event e:selected){ArchiveEntry a=archiveEntries.get(e);if(a!=null)entries.add(a);}
+   if(entries.isEmpty())return;
+   new AlertDialog.Builder(this).setTitle(t("manage_selected")+" ("+entries.size()+")").setItems(new String[]{t("archive_edit"),t("delete")},(d,w)->{
+    if(w==0){List<Store.Event> records=new ArrayList<>();for(ArchiveEntry a:entries)records.add(a.event);new BatchArchiveDialog(page,records,entries).show();}
+    else confirmArchiveDelete(page,entries);
    }).setNegativeButton(t("cancel"),null).show();
- }
- void batchReminders(Page page,List<Store.Event> selected){
+  }
+  void batchReminders(Page page,List<Store.Event> selected){
   if(selected.isEmpty())return;
   boolean[] checked=new boolean[OFFSETS.length];
   Set<String> common=new HashSet<>(Arrays.asList(offsets(selected.get(0)).split(",")));
@@ -666,45 +674,45 @@ public class MainActivity extends Activity {
   if(!archiveAvailable())return;
   List<Store.Event> pending=new ArrayList<>();for(Store.Event e:selected)if(savedEmission(e)==null)pending.add(e);
   if(pending.isEmpty()){Toast.makeText(this,t("all_archived"),Toast.LENGTH_SHORT).show();page.cancelSelection();return;}
-  // Recycle a single editor as the user navigates large selections. Drafts remain in memory until a single atomic save.
-  new BatchArchiveDialog(page,pending,selected.size()-pending.size()).show();
+  // Continuous scrolling appends editor cards as needed; a single transaction saves the batch.
+  new BatchArchiveDialog(page,pending,null).show();
  }
  final class BatchArchiveDialog{
-  static final int CHUNK=6;
-  final Page page;final List<Store.Event> events;final String[][] drafts;final int skipped;int index=0;
-  final List<EditText[]> editors=new ArrayList<>();LinearLayout cards;ScrollView scroll;TextView position;AlertDialog dialog;
-  BatchArchiveDialog(Page page,List<Store.Event> events,int skipped){this.page=page;this.events=events;this.skipped=skipped;drafts=new String[events.size()][3];for(String[] d:drafts)Arrays.fill(d,"");}
-  void show(){
-   LinearLayout panel=vertical();panel.setPadding(dp(12),dp(4),dp(12),dp(4));
-   LinearLayout nav=horizontal();nav.addView(control("‹",()->move(-CHUNK)),new LinearLayout.LayoutParams(dp(42),dp(36)));position=tableLabel("",13,9,true);weight(nav,position,1,dp(36));nav.addView(control("›",()->move(CHUNK)),new LinearLayout.LayoutParams(dp(42),dp(36)));panel.addView(nav);
-   scroll=new ScrollView(MainActivity.this);cards=vertical();scroll.addView(cards);panel.addView(scroll,new LinearLayout.LayoutParams(-1,dp(Math.max(100,Math.min(520,getResources().getConfiguration().screenHeightDp-180)))));
-   dialog=new AlertDialog.Builder(MainActivity.this).setTitle(t("archive_add")+" ("+events.size()+")").setView(panel).setNegativeButton(t("cancel"),null).setPositiveButton(t("save_all"),null).create();
-   dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(bv->save()));
-   load();panel.setFocusableInTouchMode(true);panel.requestFocus();dialog.show();if(dialog.getWindow()!=null)dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-  }
-  boolean capture(){
-   for(int j=0;j<editors.size();j++){EditText[] fields=editors.get(j);String count=fields[1].getText().toString().trim();if(!ArchiveEntry.validCount(count)){fields[1].setError(t("invalid_gc"));fields[1].requestFocus();return false;}drafts[index+j][0]=fields[0].getText().toString().trim();drafts[index+j][1]=count;drafts[index+j][2]=fields[2].getText().toString();}
-   return true;
-  }
-  void load(){
-   cards.removeAllViews();editors.clear();int end=Math.min(events.size(),index+CHUNK);
-   position.setText((index+1)+"–"+end+" / "+events.size()+(skipped>0?" • "+t("backup_skipped")+": "+skipped:""));
-   for(int i=index;i<end;i++){
-    Store.Event e=events.get(i);LinearLayout card=vertical();card.setPadding(dp(8),dp(5),dp(8),dp(5));card.setBackground(surface(BG,EDGE,8));TextView meta=label(archiveMeta(e,eventCountry(e)));meta.setTextColor(CYAN);card.addView(meta);
-    LinearLayout fields=horizontal(),a=vertical(),b=vertical();a.addView(label(t("target")));b.addView(label(t("group_count")));EditText target=archiveField(a,"123",drafts[i][0],false,false),gc=archiveField(b,"20",drafts[i][1],true,false);weight(fields,a,1,-2);weight(fields,b,1,-2);card.addView(fields);
-    card.addView(label(t("message")));EditText body=archiveField(card,t("message_hint"),drafts[i][2],false,true);body.setMinLines(3);editors.add(new EditText[]{target,gc,body});LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(6);cards.addView(card,cp);
+   static final int CHUNK=8;
+   final Page page;final List<Store.Event> events;final List<ArchiveEntry> existing;final String[][] drafts;
+   final List<EditText[]> editors=new ArrayList<>();LinearLayout cards;ScrollView scroll;AlertDialog dialog;
+   BatchArchiveDialog(Page page,List<Store.Event> events,List<ArchiveEntry> existing){
+    this.page=page;this.events=events;this.existing=existing;drafts=new String[events.size()][3];
+    for(int i=0;i<drafts.length;i++){ArchiveEntry a=existing==null?null:existing.get(i);drafts[i]=a==null?new String[]{"","",""}:new String[]{a.target,a.gc,a.message};}
    }
-   scroll.post(()->scroll.scrollTo(0,0));
+   void show(){
+    LinearLayout panel=vertical();panel.setPadding(dp(12),dp(4),dp(12),dp(4));panel.setFocusableInTouchMode(true);
+    scroll=new ScrollView(MainActivity.this);scroll.setFillViewport(true);cards=vertical();scroll.addView(cards);panel.addView(scroll,new LinearLayout.LayoutParams(-1,dp(Math.max(100,Math.min(520,getResources().getConfiguration().screenHeightDp-180)))));
+    dialog=new AlertDialog.Builder(MainActivity.this).setTitle(t(existing==null?"archive_add":"archive_edit")+" ("+events.size()+")").setView(panel).setNegativeButton(t("cancel"),null).setPositiveButton(t("save_all"),null).create();
+    dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(bv->save()));
+    append();scroll.setOnScrollChangeListener((v,x,y,ox,oy)->{if(y>oy&&cards.getHeight()-y-scroll.getHeight()<dp(220))append();});
+    panel.requestFocus();dialog.show();if(dialog.getWindow()!=null)dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+   }
+   void append(){
+    int from=editors.size(),end=Math.min(events.size(),from+CHUNK);
+    for(int i=from;i<end;i++){
+     Store.Event e=events.get(i);LinearLayout card=vertical();card.setPadding(dp(8),dp(5),dp(8),dp(5));card.setBackground(surface(BG,EDGE,8));TextView meta=label(archiveMeta(e,existing==null?eventCountry(e):existing.get(i).country));meta.setTextColor(CYAN);card.addView(meta);
+     LinearLayout fields=horizontal(),a=vertical(),b=vertical();a.addView(label(t("target")));b.addView(label(t("group_count")));EditText target=archiveField(a,"123",drafts[i][0],false,false),gc=archiveField(b,"20",drafts[i][1],true,false);weight(fields,a,1,-2);View gap=new View(MainActivity.this);fields.addView(gap,new LinearLayout.LayoutParams(dp(6),1));weight(fields,b,1,-2);card.addView(fields);
+     card.addView(label(t("message")));EditText body=archiveField(card,t("message_hint"),drafts[i][2],false,true);body.setMinLines(3);editors.add(new EditText[]{target,gc,body});LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(6);cards.addView(card,cp);
+    }
+   }
+   boolean capture(){
+    for(int i=0;i<editors.size();i++){EditText[] fields=editors.get(i);String count=fields[1].getText().toString().trim();if(!ArchiveEntry.validCount(count)){fields[1].setError(t("invalid_gc"));fields[1].requestFocus();return false;}drafts[i][0]=fields[0].getText().toString().trim();drafts[i][1]=count;drafts[i][2]=fields[2].getText().toString();}
+    return true;
+   }
+   void save(){
+    if(!capture()||!archiveAvailable())return;
+    List<ArchiveEntry> records=new ArrayList<>();for(int i=0;i<events.size();i++){Store.Event e=events.get(i);if(existing!=null){ArchiveEntry a=existing.get(i);if(!a.target.equals(drafts[i][0])||!a.gc.equals(drafts[i][1])||!a.message.equals(drafts[i][2]))records.add(a.edited(drafts[i][0],drafts[i][1],drafts[i][2]));}else if(savedEmission(e)==null)records.add(new ArchiveEntry(0,e,eventCountry(e),drafts[i][0],drafts[i][1],drafts[i][2]));}
+    try{int count;if(existing==null)count=archiveStore.insertNewEmissions(records);else{archiveStore.updateAll(records);count=records.size();}page.cancelSelection();archiveChanged();dialog.dismiss();Toast.makeText(MainActivity.this,t(existing==null?"archive_added":"archive_saved")+": "+count,Toast.LENGTH_SHORT).show();}
+    catch(RuntimeException ex){Toast.makeText(MainActivity.this,t("archive_error"),Toast.LENGTH_LONG).show();}
+   }
   }
-  void move(int delta){if(index+delta<0||index+delta>=events.size()||!capture())return;index+=delta;load();}
-  void save(){
-   if(!capture()||!archiveAvailable())return;
-   List<ArchiveEntry> records=new ArrayList<>();for(int i=0;i<events.size();i++){Store.Event e=events.get(i);if(savedEmission(e)==null)records.add(new ArchiveEntry(0,e,eventCountry(e),drafts[i][0],drafts[i][1],drafts[i][2]));}
-   try{int count=archiveStore.insertNewEmissions(records);page.cancelSelection();archiveChanged();dialog.dismiss();Toast.makeText(MainActivity.this,t("archive_added")+": "+count,Toast.LENGTH_SHORT).show();}
-   catch(RuntimeException ex){Toast.makeText(MainActivity.this,t("archive_error"),Toast.LENGTH_LONG).show();}
-  }
- }
- void showExactAlarmHelp(boolean manual){
+  void showExactAlarmHelp(boolean manual){
   if(Build.VERSION.SDK_INT<31||Store.allowed(this)||!Store.globalEnabled(this)){exactNoticeShown=false;return;}
   if(!manual){if(!busy&&!exactNoticeShown&&active){exactNoticeShown=true;Toast.makeText(this,t("permission"),Toast.LENGTH_LONG).show();}return;}
   new AlertDialog.Builder(this).setMessage(t("permission")).setNegativeButton(t("cancel"),null)
