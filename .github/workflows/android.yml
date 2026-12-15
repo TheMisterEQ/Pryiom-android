@@ -74,7 +74,7 @@ jobs:
           day = now.date()
           url = f'https://calendar.priyom.org/events?timeMin={day}T00:00:00Z&timeMax={day+dt.timedelta(days=3)}T00:00:00Z'
           try:
-              with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'Priyom-Android/1.7.6','Accept':'application/json'}), timeout=12) as res:
+              with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'Priyom-Android/1.7.7','Accept':'application/json'}), timeout=12) as res:
                   data = json.load(res)
               starts, ends = [], []
               for item in data['items']:
@@ -120,6 +120,8 @@ jobs:
           java -cp "/tmp/priyom-tests:$classes:$sdk/platforms/android-35/android.jar" pl.priyom.ArchiveQualityTest
           javac -encoding UTF-8 -cp "$classes:$sdk/platforms/android-35/android.jar" -d /tmp/priyom-tests app/src/test/java/pl/priyom/TableTimeTest.java
           java -cp "/tmp/priyom-tests:$classes:$sdk/platforms/android-35/android.jar" pl.priyom.TableTimeTest
+          javac -encoding UTF-8 -cp "$classes:$sdk/platforms/android-35/android.jar" -d /tmp/priyom-tests app/src/test/java/pl/priyom/StatusFilterTest.java
+          java -cp "/tmp/priyom-tests:$classes:$sdk/platforms/android-35/android.jar" pl.priyom.StatusFilterTest
           javac -encoding UTF-8 -cp "$classes:$sdk/platforms/android-35/android.jar" -d /tmp/priyom-tests app/src/test/java/pl/priyom/ScheduleWindowTest.java
           java -cp "/tmp/priyom-tests:$classes:$sdk/platforms/android-35/android.jar" pl.priyom.ScheduleWindowTest
           javac -encoding UTF-8 -cp "$classes:$sdk/platforms/android-35/android.jar" -d /tmp/priyom-tests app/src/test/java/pl/priyom/PagerMotionTest.java
@@ -164,6 +166,7 @@ jobs:
           cat > /tmp/release-notes.md <<'NOTES'
           Android APK for the independent Priyom project.
 
+          - V1.7.7: global cyan notification toggle in top bar, synchronized quick/advanced schedule and archive quality filters, Completed archive-state filter, white UTC/LOCAL labels, preserved multi-selection and archive compatibility.
           - V1.7.6: synchronized persistent UTC / LOCAL table header toggle across Upcoming, Completed and Archive; date rollover, DST, display-zone time filters, and unknown-hour handling. Polish Upcoming tab renamed Nadchodzące. UTC storage and alarms unchanged.
           - V1.7.5: archive validation status column, detail dialog, status filtering, cached background checks and persistent per-record group format. Non-destructive SQLite v1-to-v2 migration; reads both backup versions, exports v1 for Auto-only archives and v2 when needed.
           - V1.7.4: automatic/manual numeric message grouping, live GC checks and non-blocking per-message discrepancy warnings in single and continuous batch editors. Existing archive and backup format retained.

@@ -6,6 +6,11 @@ final class Lang {
  static final String[] NAMES={"🇵🇱 Polski","🇬🇧 English","🇷🇺 Русский","🇩🇪 Deutsch","🇪🇸 Español","🇺🇦 Українська"};
  static final Map<String,String[]> WORDS=new HashMap<>();
  static {
+WORDS.put("archive_filter",new String[]{"Archiwizacja","Archiving","Архивация","Archivierung","Archivado","Архівування"});
+WORDS.put("archived",new String[]{"Zarchiwizowane","Archived","В архиве","Archiviert","Archivadas","Архівовані"});
+WORDS.put("not_archived",new String[]{"Niezarchiwizowane","Not archived","Не в архиве","Nicht archiviert","No archivadas","Не архівовані"});
+WORDS.put("notification_settings",new String[]{"Uprawnienia powiadomień","Notification permissions","Разрешения уведомлений","Benachrichtigungsrechte","Permisos de notificación","Дозволи сповіщень"});
+WORDS.put("exact_alarm_settings",new String[]{"Uprawnienia dokładnych alarmów","Exact alarm permissions","Разрешения точных будильников","Berechtigungen für genaue Alarme","Permisos de alarmas exactas","Дозволи точних будильників"});
 WORDS.put("time_toggle",new String[]{"Zmień strefę czasu UTC / LOCAL","Switch UTC / LOCAL time","Переключить UTC / LOCAL","UTC / LOCAL umschalten","Cambiar UTC / LOCAL","Перемкнути UTC / LOCAL"});
 WORDS.put("time_local",new String[]{"Godzina lokalna","Local time","Местное время","Ortszeit","Hora local","Місцевий час"});
 WORDS.put("quality_status",new String[]{"Poprawność wiadomości","Message validation","Проверка сообщения","Nachrichtenprüfung","Validación del mensaje","Перевірка повідомлення"});
