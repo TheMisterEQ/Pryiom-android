@@ -197,7 +197,7 @@ public class MainActivity extends Activity {
    try{
     c=(HttpURLConnection)new URL(Store.url()).openConnection();
     c.setConnectTimeout(15000);c.setReadTimeout(20000);
-    c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.6.0");
+    c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.6.1");
     int http=c.getResponseCode();if(http!=200)throw new IOException("HTTP "+http);
     raw=read(c.getInputStream());parsed=Store.parse(raw);
    }catch(Exception e){
@@ -344,15 +344,20 @@ public class MainActivity extends Activity {
    if(archiveTab){ArchiveEntry entry=archiveEntries.get(e);setTextIfChanged(target,entry.target.isEmpty()?"—":entry.target);setTextIfChanged(gc,"GC: "+(entry.gc.isEmpty()?"—":entry.gc));
     View.OnClickListener preview=v->viewArchive(entry);for(View v:new View[]{outer,line,st,qth,flag,name,freq,frequency,mode,utcTime,date,time,target,gc})v.setOnClickListener(preview);return;
    }
+   // Each child handles long press, so forward its normal tap explicitly as well.
+   String frequencyUrl=StationInfo.webSdr(e),scheduleUrl=StationInfo.stationUrl(e.station,true);
+   setLink(frequency,frequencyUrl);setLink(mode,frequencyUrl);setLink(time,scheduleUrl);setLink(date,scheduleUrl);
+   View.OnClickListener details=e.desc.isEmpty()?null:v->new AlertDialog.Builder(MainActivity.this).setTitle(e.name).setMessage(e.desc).setPositiveButton("OK",null).show();
+   for(View v:new View[]{outer,line,qth,flag,name,cd}){v.setOnClickListener(details);v.setClickable(details!=null);}
    cd.setTypeface(Typeface.MONOSPACE,enabled?Typeface.BOLD:Typeface.NORMAL);cd.setTextColor(enabled?CYAN:MUTED);setTextIfChanged(cd,countdown(e,Instant.now()));
    icon(bell,enabled?R.drawable.ic_bell:R.drawable.ic_bell_off,enabled?CYAN:MUTED,23);bell.setContentDescription(t("notifications")+" "+e.station+" "+t(enabled?"on":"off"));bell.setBackground(surface(0x00000000,enabled?CYAN:EDGE,6));
-   line.setOnClickListener(e.desc.isEmpty()?null:v->new AlertDialog.Builder(MainActivity.this).setTitle(e.name).setMessage(e.desc).setPositiveButton("OK",null).show());line.setClickable(!e.desc.isEmpty());
   }
  }
  class RowAdapter extends BaseAdapter {
   public int getCount(){return visibleEvents.size();}
   public Store.Event getItem(int position){return visibleEvents.get(position);}
-  public long getItemId(int position){return position;}
+  public long getItemId(int position){return archiveTab?archiveEntries.get(getItem(position)).id:position;}
+  @Override public boolean hasStableIds(){return archiveTab;}
   public View getView(int position,View convertView,ViewGroup parent){
    RowHolder holder=convertView!=null&&convertView.getTag() instanceof RowHolder?(RowHolder)convertView.getTag():new RowHolder();
    holder.bind(getItem(position),position);return holder.outer;

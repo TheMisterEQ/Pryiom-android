@@ -119,6 +119,7 @@ jobs:
 
           - Android 8.0 (API 26) or newer; unchanged package ID pl.priyom.
           - Schedule and Transmission Archive tabs, swipe and tap navigation.
+          - 1.6.1: preserve short taps on both lines of frequency and UTC cells alongside long-press archiving; stable archive row IDs.
           - Long-press schedule rows to save Target, Group Count and multiline Message; archived station metadata and UTC time are retained in a local SQLite database.
           - Tap an archived record to view it; long-press to edit or delete with confirmation.
           - Separate search/filters; archive has no artwork, refresh controls, countdown or notification bells.
