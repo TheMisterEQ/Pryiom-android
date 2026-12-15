@@ -7,6 +7,10 @@ Independent Android companion for radio listeners following numbers-station tran
 ## Features
 
 - Automatic schedule downloads from the same Priyom JSON endpoint as the [SDR++ Priyom plugin](https://github.com/TheMisterEQ/SDRPlusPlus-Priyom.org). No calendar URL or ICS import required.
+- Schedule and Transmission Archive tabs; tap the tab or swipe horizontally on the transmission list.
+- Long-press a scheduled transmission to manually save Target (ID), Group Count (GC) and a multiline message with its original station, QTH, frequency, mode and UTC timestamp.
+- The private SQLite archive is independent of schedule refreshes; tap a record to read its message, long-press to edit or delete after confirmation. No automatic archiving, no network uploads.
+- Archive search and advanced filters are separate from schedule filters, including Target and GC; no banner, refresh button, countdown or reminder icons in the archive.
 - Three-day UTC calendar window; download on app launch or when the Refresh button is pressed. No periodic refresh.
 - Table with station, QTH country flag, frequency, mode, UTC date/time, live start countdown and notification control.
 - Tap station name to open its Priyom page, frequency to open Twente WebSDR tuned to the frequency/mode, or UTC time to open the station schedule.
@@ -33,7 +37,7 @@ All six catalogue categories, operator entries and documented Polish 11 digital 
 
 ## Installation
 
-Android 8.0 (API 26) or newer. Download the APK from Releases and install manually. Grant notifications using the standard Android permission dialog when setting a reminder. Android 13+ uses the normal exact-alarm permission for the transmission calendar; Android 12 uses approximate alarms unless the user optionally enables exact alarms from the notice. Approximate alarms can be delayed by Android. Version 1.5.0 changes the application ID to `pl.priyom`; Android treats it as a new app and old data and alarms are not migrated. Remove the old app after configuring the new one to avoid duplicate notifications. Long-press the global bell for optional exact-alarm settings. CI debug signing is used; if Android rejects an update due to a different signing key, uninstalling the old build may be necessary and will clear its local settings.
+Android 8.0 (API 26) or newer. Download the APK from Releases and install manually. Grant notifications using the standard Android permission dialog on first launch (Android 13+). It is not requested when setting a reminder. Android 13+ uses the normal exact-alarm permission for the transmission calendar; Android 12 uses approximate alarms unless the user optionally enables exact alarms from the notice. Approximate alarms can be delayed by Android. Version 1.5.0 changes the application ID to `pl.priyom`; Android treats it as a new app and old data and alarms are not migrated. Remove the old app after configuring the new one to avoid duplicate notifications. Long-press the global bell for optional exact-alarm settings. CI debug signing is used; if Android rejects an update due to a different signing key, do not uninstall without understanding that this will erase the local archive and settings. Version 1.6.0 retains the package ID pl.priyom.
 
 ## Build
 

@@ -6,6 +6,26 @@ final class Lang {
  static final String[] NAMES={"🇵🇱 Polski","🇬🇧 English","🇷🇺 Русский","🇩🇪 Deutsch","🇪🇸 Español","🇺🇦 Українська"};
  static final Map<String,String[]> WORDS=new HashMap<>();
  static {
+WORDS.put("archive_tab",new String[]{"Archiwum transmisji","Transmission Archive","Архив передач","Sendungsarchiv","Archivo de transmisiones","Архів передач"});
+WORDS.put("archive_search",new String[]{"Szukaj w archiwum…","Search archive…","Поиск в архиве…","Archiv durchsuchen…","Buscar en el archivo…","Пошук в архіві…"});
+WORDS.put("saved_count",new String[]{"Zapisane","Saved","Сохранено","Gespeichert","Guardadas","Збережено"});
+WORDS.put("archive_empty",new String[]{"Brak zapisanych emisji","No saved transmissions","Нет сохранённых передач","Keine gespeicherten Sendungen","No hay transmisiones guardadas","Немає збережених передач"});
+WORDS.put("archive_no_results",new String[]{"Brak pasujących transmisji","No matching transmissions","Нет подходящих передач","Keine passenden Sendungen","No hay transmisiones coincidentes","Немає відповідних передач"});
+WORDS.put("archive_add",new String[]{"Dodaj do archiwum","Add to archive","Добавить в архив","Zum Archiv hinzufügen","Añadir al archivo","Додати до архіву"});
+WORDS.put("archive_edit",new String[]{"Edytuj","Edit","Редактировать","Bearbeiten","Editar","Редагувати"});
+WORDS.put("archive_delete",new String[]{"Usuń z archiwum","Remove from archive","Удалить из архива","Aus Archiv entfernen","Eliminar del archivo","Видалити з архіву"});
+WORDS.put("archive_confirm",new String[]{"Usunąć ten wpis? Operacji nie można cofnąć.","Remove this entry? This cannot be undone.","Удалить запись? Это действие необратимо.","Eintrag löschen? Dies kann nicht rückgängig gemacht werden.","¿Eliminar esta entrada? No se puede deshacer.","Видалити запис? Цю дію неможливо скасувати."});
+WORDS.put("archive_added",new String[]{"Dodano do archiwum transmisji","Added to transmission archive","Добавлено в архив передач","Zum Sendungsarchiv hinzugefügt","Añadida al archivo de transmisiones","Додано до архіву передач"});
+WORDS.put("archive_saved",new String[]{"Zapisano zmiany","Changes saved","Изменения сохранены","Änderungen gespeichert","Cambios guardados","Зміни збережено"});
+WORDS.put("archive_deleted",new String[]{"Usunięto z archiwum","Removed from archive","Удалено из архива","Aus Archiv entfernt","Eliminada del archivo","Видалено з архіву"});
+WORDS.put("archive_error",new String[]{"Błąd zapisu lub odczytu archiwum","Archive read/write error","Ошибка чтения или записи архива","Archiv-Lese-/Schreibfehler","Error de lectura o escritura del archivo","Помилка читання або запису архіву"});
+WORDS.put("target",new String[]{"Target (ID)","Target (ID)","Target (ID)","Target (ID)","Target (ID)","Target (ID)"});
+WORDS.put("group_count",new String[]{"Liczba grup (GC)","Group Count (GC)","Число групп (GC)","Gruppenanzahl (GC)","Número de grupos (GC)","Кількість груп (GC)"});
+WORDS.put("message",new String[]{"Wiadomość","Message","Сообщение","Nachricht","Mensaje","Повідомлення"});
+WORDS.put("message_hint",new String[]{"Wpisz odebraną wiadomość…","Enter received message…","Введите принятое сообщение…","Empfangene Nachricht eingeben…","Introduce el mensaje recibido…","Введіть прийняте повідомлення…"});
+WORDS.put("invalid_gc",new String[]{"Wpisz liczbę grup","Enter the group count","Введите число групп","Gruppenanzahl eingeben","Introduce el número de grupos","Введіть кількість груп"});
+WORDS.put("delete",new String[]{"Usuń","Delete","Удалить","Löschen","Eliminar","Видалити"});
+WORDS.put("close",new String[]{"Zamknij","Close","Закрыть","Schließen","Cerrar","Закрити"});
 WORDS.put("clear_search",new String[]{"Wyczyść wyszukiwanie","Clear search","Очистить поиск","Suche löschen","Borrar búsqueda","Очистити пошук"});
 WORDS.put("global_on",new String[]{"Powiadomienia globalne włączone","Global notifications enabled","Все уведомления включены","Globale Benachrichtigungen aktiviert","Notificaciones globales activadas","Глобальні сповіщення увімкнено"});
 WORDS.put("global_off",new String[]{"Powiadomienia globalne wyłączone","Global notifications disabled","Все уведомления выключены","Globale Benachrichtigungen deaktiviert","Notificaciones globales desactivadas","Глобальні сповіщення вимкнено"});

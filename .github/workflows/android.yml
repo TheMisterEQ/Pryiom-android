@@ -75,6 +75,8 @@ jobs:
           mkdir -p /tmp/priyom-tests
           javac -encoding UTF-8 -cp "$classes:$sdk/platforms/android-35/android.jar" -d /tmp/priyom-tests app/src/test/java/pl/priyom/StationInfoTest.java
           java -cp "/tmp/priyom-tests:$classes:$sdk/platforms/android-35/android.jar" pl.priyom.StationInfoTest
+          javac -encoding UTF-8 -cp "$classes:$sdk/platforms/android-35/android.jar" -d /tmp/priyom-tests app/src/test/java/pl/priyom/ArchiveEntryTest.java
+          java -cp "/tmp/priyom-tests:$classes:$sdk/platforms/android-35/android.jar" pl.priyom.ArchiveEntryTest
       - name: Verify APK and prepare release assets
         id: apk
         shell: bash
@@ -115,7 +117,13 @@ jobs:
           cat > /tmp/release-notes.md <<'NOTES'
           Android APK for the independent Priyom project.
 
-          - Android 8.0 (API 26) or newer; new package ID pl.priyom, fresh install required; existing settings and alarms do not migrate.
+          - Android 8.0 (API 26) or newer; unchanged package ID pl.priyom.
+          - Schedule and Transmission Archive tabs, swipe and tap navigation.
+          - Long-press schedule rows to save Target, Group Count and multiline Message; archived station metadata and UTC time are retained in a local SQLite database.
+          - Tap an archived record to view it; long-press to edit or delete with confirmation.
+          - Separate search/filters; archive has no artwork, refresh controls, countdown or notification bells.
+          - Notification permission requested at first launch, not when configuring reminders.
+          - Archive record and QTH regression tests run before publishing; physical-device database/UI tests remain necessary.
           - Download errors use Toasts; no banner status strip. UTC time above date.
           - QTH fallback covers 156 station IDs; deterministic regression tests plus a separate audit of the mutable live catalogue. Historical or unknown flags are not guessed.
           - Prevent overlapping refresh jobs; cache parsed calendar and emoji flags.
@@ -127,7 +135,7 @@ jobs:
           - Global notification switch: enabled by default, yellow bell when enabled; preserves individual reminder selections while muted.
           - Faster search with cached metadata, debouncing, recycled list rows and visible-only countdown updates.
           - Ukrainian localization, blue language-selector border and Start countdown heading.
-          - Standard notification permission prompt; no automatic settings redirect. Android 12 approximate-alarm fallback.
+          - Standard notification permission prompt at launch; no automatic settings redirect. Android 12 approximate-alarm fallback.
           - UTC and device-local clocks, drop-down language selector (EN/RU/UK/DE/ES/PL).
           - Advanced station, QTH, mode, frequency, UTC and alarm filters.
           - QTH country flags sourced from Priyom catalogues, with cached metadata.

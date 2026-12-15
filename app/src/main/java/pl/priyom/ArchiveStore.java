@@ -1,0 +1,38 @@
+package pl.priyom;
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Local-only user archive. A calendar refresh never writes to this database. */
+final class ArchiveStore extends SQLiteOpenHelper {
+ static final String TABLE="transmissions";
+ private static final String[] COLUMNS={"_id","event_id","station","khz","mode","description","utc_ms","country","target","gc","message"};
+ ArchiveStore(Context context){super(context.getApplicationContext(),"transmission_archive.db",null,1);}
+ @Override public void onCreate(SQLiteDatabase db){
+  db.execSQL("CREATE TABLE transmissions (_id INTEGER PRIMARY KEY AUTOINCREMENT, event_id TEXT NOT NULL, station TEXT NOT NULL, khz REAL NOT NULL, mode TEXT NOT NULL, description TEXT NOT NULL, utc_ms INTEGER NOT NULL, country TEXT NOT NULL, target TEXT NOT NULL, gc TEXT NOT NULL, message TEXT NOT NULL)");
+  db.execSQL("CREATE INDEX archive_time ON transmissions(utc_ms DESC, _id DESC)");
+ }
+ @Override public void onUpgrade(SQLiteDatabase db,int oldVersion,int newVersion){throw new IllegalStateException("Unsupported archive migration");}
+ List<ArchiveEntry> load(){
+  List<ArchiveEntry> entries=new ArrayList<>();
+  try(Cursor c=getReadableDatabase().query(TABLE,COLUMNS,null,null,null,null,"utc_ms DESC, _id DESC")){
+   while(c.moveToNext())entries.add(ArchiveEntry.restored(c.getLong(0),c.getString(1),c.getString(2),c.getDouble(3),c.getString(4),c.getString(5),c.getLong(6),c.getString(7),c.getString(8),c.getString(9),c.getString(10)));
+  }
+  return entries;
+ }
+ long insert(ArchiveEntry e){
+  ContentValues v=new ContentValues();v.put("event_id",e.event.id);v.put("station",e.event.station);v.put("khz",e.event.khz);v.put("mode",e.event.mode);v.put("description",e.event.desc);v.put("utc_ms",e.event.time.toEpochMilli());v.put("country",e.country);v.put("target",e.target);v.put("gc",e.gc);v.put("message",e.message);
+  return getWritableDatabase().insertOrThrow(TABLE,null,v);
+ }
+ void update(ArchiveEntry e){
+  ContentValues v=new ContentValues();v.put("target",e.target);v.put("gc",e.gc);v.put("message",e.message);
+  if(getWritableDatabase().update(TABLE,v,"_id=?",new String[]{Long.toString(e.id)})!=1)throw new IllegalStateException("Archive entry not found");
+ }
+ void remove(long id){
+  if(getWritableDatabase().delete(TABLE,"_id=?",new String[]{Long.toString(id)})!=1)throw new IllegalStateException("Archive entry not found");
+ }
+}
