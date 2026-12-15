@@ -24,9 +24,16 @@ public final class ScheduleWindowTest {
   Store.Event shorter=new Store.Event("B","E11",2000,"USB","",start.plusSeconds(60),end.minusSeconds(60));
   ordered.add(shorter);ordered.add(longer);ordered.sort(Store.COMPLETED_ORDER);eq(longer,ordered.get(0));
   eq(1L,ScheduleWindow.secondsUntil(now.plusMillis(1),now));eq(0L,ScheduleWindow.secondsUntil(start,now));
-  eq("https://calendar.priyom.org/events?timeMin=2026-12-13T00:10:00Z&timeMax=2026-12-16T00:10:00Z",ScheduleWindow.calendarUrls(now)[0]);
-  eq("https://calendar.priyom.org/events?timeMin=2026-12-16T00:10:00Z&timeMax=2026-12-19T00:10:00Z",ScheduleWindow.calendarUrls(now)[1]);
-  eq("https://calendar.priyom.org/events?timeMin=2026-12-29T00:00:00Z&timeMax=2027-01-01T00:00:00Z",ScheduleWindow.calendarUrls(Instant.parse("2027-01-01T00:00:00Z"))[0]);
+  eq("https://calendar.priyom.org/events?timeMin=2026-12-16T00:00:00Z&timeMax=2026-12-19T00:00:00Z",ScheduleWindow.calendarUrl(now));
+  eq("https://calendar.priyom.org/events?timeMin=2026-12-15T00:00:00Z&timeMax=2026-12-18T00:00:00Z",ScheduleWindow.calendarUrl(Instant.parse("2026-12-15T12:38:21Z")));
+  eq("https://calendar.priyom.org/events?timeMin=2026-12-31T00:00:00Z&timeMax=2027-01-03T00:00:00Z",ScheduleWindow.calendarUrl(Instant.parse("2026-12-31T23:59:59Z")));
+  eq("https://calendar.priyom.org/events?timeMin=2027-01-01T00:00:00Z&timeMax=2027-01-04T00:00:00Z",ScheduleWindow.calendarUrl(Instant.parse("2027-01-01T00:00:00Z")));
+  // Both views are mutually exclusive partitions of a shared current-day response.
+  Instant noon=Instant.parse("2026-12-15T12:38:21Z");
+  for(String value:new String[]{"2026-12-15T00:00:00Z","2026-12-15T12:30:00Z","2026-12-15T12:38:21Z","2026-12-15T13:00:00Z","2026-12-17T23:59:00Z"}){
+   Instant scheduled=Instant.parse(value);
+   eq(true,ScheduleWindow.upcoming(scheduled,scheduled,noon)^ScheduleWindow.completed(scheduled,scheduled,noon));
+  }
   Store.Event e=new Store.Event("E11","E11",11559,"USB","",start,end);eq(end,e.end);
   eq(start,new Store.Event("E11","E11",11559,"USB","",start).end);
   for(String key:new String[]{"future_tab","completed_tab","archive_short","completed_empty","future_empty"}){String[] a=Lang.WORDS.get(key);eq(6,a.length);for(String v:a)eq(false,v.isBlank());}
@@ -34,6 +41,6 @@ public final class ScheduleWindowTest {
   eq("-00:15:32",ScheduleWindow.elapsedLabel(end,end.plusSeconds(932)));
   eq("-71:59:59",ScheduleWindow.elapsedLabel(end,end.plusSeconds(259199)));
   eq(6,Lang.WORDS.get("elapsed_since_end").length);
-  System.out.println("Symmetric calendar window regression tests passed.");
+  System.out.println("Shared calendar partition regression tests passed.");
  }
 }

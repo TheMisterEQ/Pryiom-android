@@ -7,10 +7,10 @@ Independent Android companion for radio listeners following numbers-station tran
 ## Features
 
 - Three tabs: Upcoming, Completed and Archive. Tap a tab or swipe horizontally to switch. Each tab has independent search, filters and scroll position.
-- Upcoming: scheduled events up to 72 hours ahead, start countdown, reminder controls and the original Priyom banner with Schedule and Refresh buttons.
-- Completed: scheduled transmissions up to 72 hours after their scheduled end, newest first, with a live negative elapsed-time counter. No banner or reminder controls.
+- Upcoming: future and ongoing events from the common downloaded calendar, start countdown, reminder controls and the original Priyom banner with Schedule and Refresh buttons.
+- Completed: past events from the same downloaded calendar, newest first, with a live negative elapsed-time counter. No banner or reminder controls.
 - Archive: manually saved transmissions stored in a private local SQLite database. Long-press an event in either calendar tab to save its station, QTH, frequency, mode, UTC timestamp, Target (ID), Group Count (GC) and multiline message. Tap an archived entry to read it; long-press to edit or delete it after confirmation. No automatic archiving or uploads.
-- Automatic calendar download at launch and manual Refresh; paginated requests cover both directions around the current UTC time. The last successful calendar is cached. No periodic network refresh or ICS import.
+- One original Priyom calendar request at launch or manual Refresh (today at 00:00 UTC through midnight three days later). The same response is cached and split locally into Upcoming and Completed. The available history is limited to the source response; no separate historical request, periodic network refresh or ICS import.
 - Ongoing events stay in Upcoming until the scheduled end; if the source has no end time, the scheduled start is used. Calendar times do not verify actual on-air activity.
 - Station, country/QTH, frequency, mode and UTC search and filters; archive additionally supports Target, GC and message search. Comma-separated search terms are combined using AND.
 - Optional per-event and per-station reminders at 60, 30, 15 or 5 minutes before start, or at start. No reminders configured by default. A global switch preserves individual preferences when muted.

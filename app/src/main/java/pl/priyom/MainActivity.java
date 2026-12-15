@@ -205,24 +205,14 @@ public class MainActivity extends Activity {
  @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){super.onRequestPermissionsResult(code,permissions,results);if(code==2){Store.schedule(this);showExactAlarmHelp(false);}}
  String read(InputStream in)throws IOException{try(InputStream x=in;ByteArrayOutputStream o=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=x.read(b))!=-1){o.write(b,0,n);if(o.size()>4*1024*1024)throw new IOException("Odpowiedź za duża");}return o.toString("UTF-8");}}
  String downloadCalendar()throws Exception{
-  // Separate three-day requests avoid silently truncating the six-day calendar.
-  org.json.JSONArray merged=new org.json.JSONArray();
-  for(String base:ScheduleWindow.calendarUrls(Instant.now())){
-   String token="";Set<String> seen=new HashSet<>();
-   for(int page=0;;page++){
-    if(page>=30||!seen.add(token))throw new IOException("Calendar pagination loop");
-    HttpURLConnection c=(HttpURLConnection)new URL(base+(token.isEmpty()?"":"&pageToken="+URLEncoder.encode(token,"UTF-8"))).openConnection();
-    org.json.JSONObject response;
-    try{
-     c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.6.5");
-     int http=c.getResponseCode();if(http!=200)throw new IOException("HTTP "+http);
-     response=new org.json.JSONObject(read(c.getInputStream()));
-    }finally{c.disconnect();}
-    org.json.JSONArray items=response.getJSONArray("items");for(int i=0;i<items.length();i++)merged.put(items.get(i));
-    token=response.optString("nextPageToken","");if(token.isEmpty())break;
-   }
-  }
-  return new org.json.JSONObject().put("items",merged).toString();
+  // Exactly the original calendar query: one common response, starting at midnight UTC.
+  HttpURLConnection c=(HttpURLConnection)new URL(ScheduleWindow.calendarUrl(Instant.now())).openConnection();
+  try{
+   c.setConnectTimeout(15000);c.setReadTimeout(20000);
+   c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.6.6");
+   int http=c.getResponseCode();if(http!=200)throw new IOException("HTTP "+http);
+   return read(c.getInputStream());
+  }finally{c.disconnect();}
  }
  void refresh(){
   if(busy||destroyed)return;

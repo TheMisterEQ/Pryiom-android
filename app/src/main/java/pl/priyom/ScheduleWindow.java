@@ -1,9 +1,10 @@
 package pl.priyom;
 import java.time.Instant;
 import java.time.Duration;
-import java.time.temporal.ChronoUnit;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 
-/** Rolling symmetric 72-hour calendar, using scheduled (not verified) end times. */
+/** Classify the original common Priyom calendar by scheduled (not verified) end times. */
 final class ScheduleWindow {
  static final Duration SPAN=Duration.ofDays(3);
  static boolean started(Instant start,Instant now){return !start.isAfter(now);}
@@ -28,9 +29,8 @@ final class ScheduleWindow {
   return "-"+pad(elapsed/3600)+":"+pad((elapsed/60)%60)+":"+pad(elapsed%60);
  }
  private static String pad(long n){return n<10?"0"+n:Long.toString(n);}
- static String url(Instant from,Instant to){return "https://calendar.priyom.org/events?timeMin="+from+"&timeMax="+to;}
- static String[] calendarUrls(Instant now){
-  Instant anchor=now.truncatedTo(ChronoUnit.SECONDS);
-  return new String[]{url(anchor.minus(SPAN),anchor),url(anchor,anchor.plus(SPAN))};
+ static String calendarUrl(Instant now){
+  LocalDate day=now.atZone(ZoneOffset.UTC).toLocalDate();
+  return "https://calendar.priyom.org/events?timeMin="+day+"T00:00:00Z&timeMax="+day.plusDays(3)+"T00:00:00Z";
  }
 }

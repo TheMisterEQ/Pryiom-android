@@ -65,6 +65,34 @@ jobs:
             curl -fsSL --connect-timeout 8 --max-time 25 --retry 1 "https://priyom.org/number-stations/$p" -o "/tmp/priyom-qth/$p.html" || true
           done
           curl -fsSL --connect-timeout 8 --max-time 25 --retry 1 https://priyom.org/number-stations/operators/polish-11/digital-modes -o /tmp/priyom-qth/variants.html || true
+      - name: Audit original live calendar (non-blocking)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import datetime as dt, json, urllib.request, collections
+          now = dt.datetime.now(dt.timezone.utc)
+          day = now.date()
+          url = f'https://calendar.priyom.org/events?timeMin={day}T00:00:00Z&timeMax={day+dt.timedelta(days=3)}T00:00:00Z'
+          try:
+              with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'Priyom-Android/1.6.6','Accept':'application/json'}), timeout=12) as res:
+                  data = json.load(res)
+              starts, ends = [], []
+              for item in data['items']:
+                  if item.get('status') == 'cancelled': continue
+                  try:
+                      start = dt.datetime.fromisoformat(item['start']['dateTime'].replace('Z','+00:00'))
+                      end = dt.datetime.fromisoformat(item.get('end',{}).get('dateTime',item['start']['dateTime']).replace('Z','+00:00'))
+                      starts.append(start)
+                      ends.append(max(start,end))
+                  except (KeyError,ValueError,TypeError): continue
+              past = [end for end in ends if end <= now]
+              future = [start for start,end in zip(starts,ends) if end > now]
+              print('Original calendar live audit:', len(data['items']), 'raw items;',len(past),'completed;',len(future),'upcoming/ongoing')
+              print('Latest completed:', max(past,default=None), 'Next upcoming:',min((x for x in future if x>now),default=None))
+              print('Next page token present:',bool(data.get('nextPageToken')))
+          except Exception as exc:
+              print('::warning::Live calendar audit unavailable:',exc)
+          PY
       - name: Build APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
       - name: QTH regression tests (dependency-free Java)
@@ -124,8 +152,8 @@ jobs:
 
           - Android 8.0 (API 26) or newer; unchanged package ID pl.priyom.
           - Upcoming, Completed and Archive tabs, swipe and tap navigation; manual archiving from both calendar tabs.
-          - Symmetric 72-hour calendar in both directions, paginated requests, newest completed events first (by scheduled end), with stable calendar row IDs and reuse of the parsed calendar cache. Ongoing events remain in Upcoming until scheduled end (or start if end is absent).
-          - No retention timer; completed events have independent search and filters, no bells, and a live negative elapsed timer from the scheduled end. The banner and schedule/refresh buttons appear only in Upcoming. Tests cover boundary times, scheduled end, missing end, completion ordering, elapsed timers and UTC midnight.
+          - Restored the original single calendar request starting at 00:00 UTC today and ending three UTC days later. Upcoming and Completed use the same downloaded response, partitioned locally; no separate historical query. Ongoing events remain in Upcoming until scheduled end (or start if end is absent). Available history depends on the source response.
+          - No retention timer; completed events have independent search and filters, no bells, and a live negative elapsed timer from the scheduled end. The banner and schedule/refresh buttons appear only in Upcoming. Tests cover the original request URL, partition boundaries, scheduled end, completion ordering, elapsed timers and UTC midnight.
           - Long-press schedule rows to save Target, Group Count and multiline Message; archived station metadata and UTC time are retained in a local SQLite database.
           - Tap an archived record to view it; long-press to edit or delete with confirmation.
           - Separate search/filters; archive has no artwork, refresh controls, countdown or notification bells.
