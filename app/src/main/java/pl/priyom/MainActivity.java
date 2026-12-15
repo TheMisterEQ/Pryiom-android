@@ -274,7 +274,7 @@ public class MainActivity extends Activity {
   HttpURLConnection c=(HttpURLConnection)new URL(ScheduleWindow.calendarUrl(Instant.now())).openConnection();
   try{
    c.setConnectTimeout(15000);c.setReadTimeout(20000);
-   c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.7");
+   c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.7.3");
    int http=c.getResponseCode();if(http!=200)throw new IOException("HTTP "+http);
    return read(c.getInputStream());
   }finally{c.disconnect();}
@@ -555,7 +555,7 @@ public class MainActivity extends Activity {
    flag=tableLabel("",18,14,false);qth.addView(flag,new LinearLayout.LayoutParams(compact()?dp(30):-1,dp(23)));
    name=label("");name.setGravity(Gravity.CENTER);name.setTextColor(MUTED);name.setPadding(0,0,0,0);name.setMaxLines(2);name.setAutoSizeTextTypeUniformWithConfiguration(8,11,1,TypedValue.COMPLEX_UNIT_SP);if(compact())weight(qth,name,1,dp(30));else qth.addView(name,new LinearLayout.LayoutParams(-1,dp(26)));weight(line,qth,TableGeometry.QTH,rowHeight());
    freq=tablePair("","",15,12);frequency=(TextView)freq.getChildAt(0);mode=(TextView)freq.getChildAt(1);weight(line,freq,TableGeometry.FREQ,rowHeight());
-   utcTime=compact()?horizontal():vertical();utcTime.setGravity(Gravity.CENTER);utcTime.setPadding(dp(3),0,dp(3),0);date=tableLabel("",11,9,false);date.setTextColor(MUTED);time=tableLabel("",15,10,true);if(compact()){weight(utcTime,time,1,dp(30));weight(utcTime,date,1,dp(30));}else{utcTime.addView(time,new LinearLayout.LayoutParams(-1,dp(25)));utcTime.addView(date,new LinearLayout.LayoutParams(-1,dp(20)));}weight(line,utcTime,TableGeometry.UTC,rowHeight());
+   utcTime=compact()?horizontal():vertical();utcTime.setGravity(Gravity.CENTER);utcTime.setPadding(dp(3),0,dp(3),0);date=tableLabel("",11,archiveTab?8:9,false);date.setTextColor(MUTED);time=tableLabel("",15,10,true);if(compact()){weight(utcTime,time,archiveTab?0.8f:1f,dp(30));weight(utcTime,date,archiveTab?1.4f:1f,dp(30));}else{utcTime.addView(time,new LinearLayout.LayoutParams(-1,dp(25)));utcTime.addView(date,new LinearLayout.LayoutParams(-1,dp(20)));}weight(line,utcTime,TableGeometry.UTC,rowHeight());
    if(archiveTab){cd=null;LinearLayout ids=tablePair("","",15,11);target=(TextView)ids.getChildAt(0);gc=(TextView)ids.getChildAt(1);weight(line,ids,TableGeometry.LAST,rowHeight());}
    else{target=null;gc=null;cd=tableLabel("",13,8,false);cd.setPadding(0,0,0,0);weight(line,cd,TableGeometry.LAST,rowHeight());}
    {bell=new TableAction(MainActivity.this,true);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(actionSize(),actionSize());bp.setMargins(actionMargin(),0,actionMargin(),0);line.addView(bell,bp);bell.setOnClickListener(v->{if(event==null)return;if(selection.active){select(event,false);return;}if(archiveTab){viewArchive(archiveEntries.get(event));return;}if(kind==FUTURE)configure(event);else{ArchiveEntry saved=savedEmission(event);if(saved==null){if(archiveAvailable())archiveEditor(event,null);}else viewArchive(saved);}});}
@@ -573,7 +573,7 @@ public class MainActivity extends Activity {
    String country=eventCountry(e),countryName=countryLabels.computeIfAbsent(country,k->k.isEmpty()?t("unknown"):Lang.country(k,Lang.locale(MainActivity.this)));
    setTextIfChanged(flag,StationInfo.flag(country));setTextIfChanged(name,countryName);qth.setContentDescription(countryName);
    setTextIfChanged(frequency,e.khz==0?t("scan"):Store.frequency(e).replace(" kHz",""));setTextIfChanged(mode,e.mode);setLink(freq,archiveTab?null:StationInfo.webSdr(e));
-   setTextIfChanged(date,DATE_FMT.format(e.time));setTextIfChanged(time,eventTime(e));setLink(utcTime,archiveTab?null:StationInfo.stationUrl(e.station,true));
+   setTextIfChanged(date,(archiveTab?ARCHIVE_DATE:DATE_FMT).format(e.time));setTextIfChanged(time,eventTime(e));setLink(utcTime,archiveTab?null:StationInfo.stationUrl(e.station,true));
    if(archiveTab){ArchiveEntry entry=archiveEntries.get(e);if(entry==null)return;setTextIfChanged(target,entry.target.isEmpty()?"—":entry.target);setTextIfChanged(gc,"GC: "+(entry.gc.isEmpty()?"—":entry.gc));
     bell.setVisibility(selection.active?View.VISIBLE:View.GONE);if(selection.active){bell.symbol(chosen?R.drawable.ic_check_on:R.drawable.ic_check_off,chosen?CYAN:MUTED);bell.stroke(chosen?CYAN:EDGE);bell.describe(t("selected_count")+" "+e.station);}
      View.OnClickListener preview=v->{if(selection.active)select(e,false);else viewArchive(entry);};for(View v:new View[]{outer,line,st,qth,flag,name,freq,frequency,mode,utcTime,date,time,target,gc})v.setOnClickListener(preview);return;

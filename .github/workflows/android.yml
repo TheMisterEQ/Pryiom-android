@@ -74,7 +74,7 @@ jobs:
           day = now.date()
           url = f'https://calendar.priyom.org/events?timeMin={day}T00:00:00Z&timeMax={day+dt.timedelta(days=3)}T00:00:00Z'
           try:
-              with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'Priyom-Android/1.7.2','Accept':'application/json'}), timeout=12) as res:
+              with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'Priyom-Android/1.7.3','Accept':'application/json'}), timeout=12) as res:
                   data = json.load(res)
               starts, ends = [], []
               for item in data['items']:
@@ -158,6 +158,7 @@ jobs:
           cat > /tmp/release-notes.md <<'NOTES'
           Android APK for the independent Priyom project.
 
+          - V1.7.3: full UTC date (dd.MM.yyyy) in Archive only, with extra date space in landscape; Upcoming and Completed retain their short dates. No other UI or functional changes.
           - V1.7.2: square centered action buttons, aligned header and row geometry, strictly separate fast-scroll gutter, recycled drawables, shared immutable archive snapshots, stale-search cancellation and minor allocation/transaction optimizations. Existing functionality and backup format retained.
           - V1.7.1: narrow fast-scroll gutter, wider UTC/countdown columns, continuous batch editor without pagination, archive multi-selection and transactional batch edit/delete, single-record preview actions.
           - V1.7: schedule multi-selection, filtered select-all, batch reminders, completed archive status, confirmed archive clear, fast scroll, background archive filtering, compact landscape and in-place rotation.
