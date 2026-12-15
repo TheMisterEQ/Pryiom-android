@@ -120,10 +120,9 @@ jobs:
           Android APK for the independent Priyom project.
 
           - Android 8.0 (API 26) or newer; unchanged package ID pl.priyom.
-          - Schedule and Transmission Archive tabs, swipe and tap navigation.
-          - Started transmissions remain in the schedule for 30 minutes by default, dimmed and labeled Started; long-press archiving is still available.
-          - Persistent retention choice in schedule filters: 15/30 min, 1/2/6/24 h from scheduled start. Previous UTC day is fetched for midnight continuity; no automatic archiving.
-          - Upcoming count excludes started rows; scheduled-start and expiry transitions are tested.
+          - Upcoming, Completed and Archive tabs, swipe and tap navigation; manual archiving from both calendar tabs.
+          - Symmetric 72-hour calendar in both directions, paginated requests, newest completed events first. Ongoing events remain in Upcoming until scheduled end (or start if end is absent).
+          - No retention timer; completed events have independent search and filters, no countdown or bells. Tests cover boundary times, scheduled end, missing end and UTC midnight.
           - Long-press schedule rows to save Target, Group Count and multiline Message; archived station metadata and UTC time are retained in a local SQLite database.
           - Tap an archived record to view it; long-press to edit or delete with confirmation.
           - Separate search/filters; archive has no artwork, refresh controls, countdown or notification bells.

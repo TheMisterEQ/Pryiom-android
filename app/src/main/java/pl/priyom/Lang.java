@@ -6,9 +6,11 @@ final class Lang {
  static final String[] NAMES={"🇵🇱 Polski","🇬🇧 English","🇷🇺 Русский","🇩🇪 Deutsch","🇪🇸 Español","🇺🇦 Українська"};
  static final Map<String,String[]> WORDS=new HashMap<>();
  static {
-WORDS.put("started",new String[]{"Rozpoczęta","Started","Началась","Gestartet","Iniciada","Розпочата"});
-WORDS.put("past_retention",new String[]{"Widoczność minionych emisji","Keep past transmissions","Хранение прошедших передач","Vergangene Sendungen anzeigen","Mostrar emisiones pasadas","Показ минулих передач"});
-WORDS.put("past_retention_hint",new String[]{"Czas od planowanego rozpoczęcia. Nadal można dodać emisję do archiwum.","Time since scheduled start. You can still add a transmission to the archive.","Время с планового начала. Передачу ещё можно добавить в архив.","Zeit seit geplantem Beginn. Die Sendung kann weiter archiviert werden.","Tiempo desde el inicio previsto. Aún puedes archivar la emisión.","Час від запланованого початку. Передачу ще можна додати до архіву."});
+WORDS.put("future_tab",new String[]{"Przyszłe","Upcoming","Будущие","Bevorstehend","Próximas","Майбутні"});
+WORDS.put("completed_tab",new String[]{"Zakończone","Completed","Завершённые","Beendet","Finalizadas","Завершені"});
+WORDS.put("archive_short",new String[]{"Archiwum","Archive","Архив","Archiv","Archivo","Архів"});
+WORDS.put("completed_empty",new String[]{"Brak zakończonych emisji","No completed transmissions","Нет завершённых передач","Keine beendeten Sendungen","No hay emisiones finalizadas","Немає завершених передач"});
+WORDS.put("future_empty",new String[]{"Brak przyszłych emisji","No upcoming transmissions","Нет будущих передач","Keine bevorstehenden Sendungen","No hay próximas emisiones","Немає майбутніх передач"});
 WORDS.put("archive_tab",new String[]{"Archiwum transmisji","Transmission Archive","Архив передач","Sendungsarchiv","Archivo de transmisiones","Архів передач"});
 WORDS.put("archive_search",new String[]{"Szukaj w archiwum…","Search archive…","Поиск в архиве…","Archiv durchsuchen…","Buscar en el archivo…","Пошук в архіві…"});
 WORDS.put("saved_count",new String[]{"Zapisane","Saved","Сохранено","Gespeichert","Guardadas","Збережено"});

@@ -7,12 +7,11 @@ Independent Android companion for radio listeners following numbers-station tran
 ## Features
 
 - Automatic schedule downloads from the same Priyom JSON endpoint as the [SDR++ Priyom plugin](https://github.com/TheMisterEQ/SDRPlusPlus-Priyom.org). No calendar URL or ICS import required.
-- Schedule and Transmission Archive tabs; tap the tab or swipe horizontally on the transmission list.
+- Upcoming, Completed and Archive tabs; tap the tab or swipe horizontally on the transmission list. Long-press an event in either calendar tab to archive it manually.
 - Long-press a scheduled transmission to manually save Target (ID), Group Count (GC) and a multiline message with its original station, QTH, frequency, mode and UTC timestamp.
 - The private SQLite archive is independent of schedule refreshes; tap a record to read its message, long-press to edit or delete after confirmation. No automatic archiving, no network uploads.
 - Archive search and advanced filters are separate from schedule filters, including Target and GC; no banner, refresh button, countdown or reminder icons in the archive.
-- Calendar download covers the previous UTC day and the existing three-day forward calendar window, including past events around UTC midnight. Download on app launch or Refresh only.
-- Started transmissions remain visible for 30 minutes from scheduled start by default. In schedule filters, select 15 min, 30 min, 1 h, 2 h, 6 h or 24 h; the preference is saved independently of filters. Past rows are dimmed, marked Started, and still support long-press archiving. Upcoming count excludes started rows. Archive records never expire with the calendar.
+- Symmetric rolling calendar: 72 hours before and after the current UTC time. Two paginated calendar requests at launch or manual refresh, with a merged local cache. Completed events appear newest first, future events earliest first; ongoing events remain available in Upcoming until their scheduled end, falling back to scheduled start when no end time exists. Calendar times do not prove actual reception. No retention timer or automatic archiving.
 - Table with station, QTH country flag, frequency, mode, UTC date/time, live start countdown and notification control.
 - Tap station name to open its Priyom page, frequency to open Twente WebSDR tuned to the frequency/mode, or UTC time to open the station schedule.
 - QTH uses case-normalized station IDs, merged catalogue cells, operator fallback, explicitly documented digital variants and missing-station Location/Country rows. Unknown or ambiguous countries are not guessed.
