@@ -41,6 +41,7 @@ final class ArchiveStore extends SQLiteOpenHelper {
   }finally{db.endTransaction();}
  }
  int insertNewEmissions(List<ArchiveEntry> incoming){
+  if(incoming.isEmpty())return 0;
   SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
   try{
    Set<String> existing=new HashSet<>();
@@ -55,10 +56,12 @@ final class ArchiveStore extends SQLiteOpenHelper {
   }finally{db.endTransaction();}
  }
  void updateAll(List<ArchiveEntry> entries){
+  if(entries.isEmpty())return;
   SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
   try{for(ArchiveEntry e:entries)update(e);db.setTransactionSuccessful();}finally{db.endTransaction();}
  }
  void removeAll(List<ArchiveEntry> entries){
+  if(entries.isEmpty())return;
   SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
   try{for(ArchiveEntry e:entries)remove(e.id);db.setTransactionSuccessful();}finally{db.endTransaction();}
  }

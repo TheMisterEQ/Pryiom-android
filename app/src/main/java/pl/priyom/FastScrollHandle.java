@@ -8,9 +8,11 @@ import android.widget.*;
 final class FastScrollHandle extends View implements AbsListView.OnScrollListener {
  private final ListView list;private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
  private final float density;private int total,first,visible;private boolean dragging;private float grab;
- private final Runnable dim=()->invalidate();
+ private final Runnable refreshTask=this::syncFromList;
  FastScrollHandle(Context c,ListView list){super(c);this.list=list;density=getResources().getDisplayMetrics().density;list.setOnScrollListener(this);setFocusable(true);}
- void refresh(){post(()->{total=list.getCount();first=list.getFirstVisiblePosition();visible=list.getChildCount();invalidate();});}
+ private void syncFromList(){total=list.getCount();first=list.getFirstVisiblePosition();visible=list.getChildCount();invalidate();}
+ void refresh(){removeCallbacks(refreshTask);post(refreshTask);}
+ @Override protected void onDetachedFromWindow(){removeCallbacks(refreshTask);super.onDetachedFromWindow();}
  private float length(){return Math.min(getHeight(),Math.max(28*density,getHeight()*Math.min(1f,(float)Math.max(1,visible)/Math.max(1,total))));}
  private float range(){return Math.max(0,getHeight()-length());}
  private float top(){return total<=visible?0:range()*Math.min(1f,Math.max(0f,(float)first/Math.max(1,total-visible)));}
@@ -24,7 +26,7 @@ final class FastScrollHandle extends View implements AbsListView.OnScrollListene
    default:return dragging;
   }
  }
- private void move(float y){int max=Math.max(0,total-visible);int pos=Math.round(Math.max(0,Math.min(1,(y-grab)/Math.max(1,range())))*max);list.setSelectionFromTop(pos,0);first=pos;invalidate();}
+ private void move(float y){int max=Math.max(0,total-visible);int pos=Math.round(Math.max(0,Math.min(1,(y-grab)/Math.max(1,range())))*max);if(pos!=first){list.setSelectionFromTop(pos,0);first=pos;invalidate();}}
  @Override public boolean performClick(){super.performClick();return true;}
  @Override public void onScrollStateChanged(AbsListView view,int state){invalidate();}
  @Override public void onScroll(AbsListView view,int first,int visible,int total){this.first=first;this.visible=visible;this.total=total;invalidate();}
