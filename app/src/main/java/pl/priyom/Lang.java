@@ -6,6 +6,14 @@ final class Lang {
  static final String[] NAMES={"🇵🇱 Polski","🇬🇧 English","🇷🇺 Русский","🇩🇪 Deutsch","🇪🇸 Español","🇺🇦 Українська"};
  static final Map<String,String[]> WORDS=new HashMap<>();
  static {
+WORDS.put("selected_count",new String[]{"Zaznaczono","Selected","Выбрано","Ausgewählt","Seleccionadas","Вибрано"});
+WORDS.put("select_all",new String[]{"Zaznacz/odznacz wszystkie","Select/deselect all","Выбрать/снять все","Alle aus-/abwählen","Seleccionar/deseleccionar todo","Вибрати/скасувати всі"});
+WORDS.put("manage_selected",new String[]{"Zarządzaj","Manage selected","Управление","Auswahl verwalten","Gestionar selección","Керувати вибраним"});
+WORDS.put("save_all",new String[]{"Zapisz wszystkie","Save all","Сохранить все","Alle speichern","Guardar todas","Зберегти всі"});
+WORDS.put("all_archived",new String[]{"Wszystkie wybrane emisje są już zapisane","All selected transmissions are archived","Все выбранные передачи уже сохранены","Alle ausgewählten Sendungen sind archiviert","Todas las emisiones seleccionadas están archivadas","Усі вибрані передачі вже збережені"});
+WORDS.put("archive_clear_title",new String[]{"Usunąć całe archiwum?","Delete entire archive?","Удалить весь архив?","Gesamtes Archiv löschen?","¿Eliminar todo el archivo?","Видалити весь архів?"});
+WORDS.put("archive_clear_confirm",new String[]{"Usunięte zostaną wszystkie zapisane emisje. Tej operacji nie można cofnąć. Zalecamy wcześniejszy eksport.","All saved transmissions will be deleted. This cannot be undone. Export a backup first.","Все записи будут удалены безвозвратно. Сначала экспортируйте копию.","Alle Einträge werden unwiderruflich gelöscht. Exportiere zuerst eine Sicherung.","Se eliminarán todas las emisiones guardadas. No se puede deshacer. Exporta una copia primero.","Усі записи буде видалено безповоротно. Спочатку експортуйте копію."});
+WORDS.put("archive_cleared",new String[]{"Archiwum usunięte","Archive cleared","Архив очищен","Archiv geleert","Archivo borrado","Архів очищено"});
 WORDS.put("backup_import",new String[]{"Importuj","Import","Импорт","Importieren","Importar","Імпортувати"});
 WORDS.put("backup_export",new String[]{"Eksportuj","Export","Экспорт","Exportieren","Exportar","Експортувати"});
 WORDS.put("backup_working",new String[]{"Przetwarzanie archiwum…","Processing archive…","Обработка архива…","Archiv wird verarbeitet…","Procesando archivo…","Обробка архіву…"});

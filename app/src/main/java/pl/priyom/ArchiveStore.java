@@ -40,6 +40,21 @@ final class ArchiveStore extends SQLiteOpenHelper {
    db.setTransactionSuccessful();return added;
   }finally{db.endTransaction();}
  }
+ int insertNewEmissions(List<ArchiveEntry> incoming){
+  SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+  try{
+   Set<String> existing=new HashSet<>();
+   try(Cursor c=db.query(TABLE,new String[]{"event_id","station","khz","mode","utc_ms"},null,null,null,null,null)){
+    while(c.moveToNext()){
+     if(c.getString(0).startsWith("priyom-log:"))continue;
+     existing.add(c.getString(1).toUpperCase(java.util.Locale.ROOT)+"|"+Double.toString(c.getDouble(2))+"|"+c.getString(3).toUpperCase(java.util.Locale.ROOT)+"|"+c.getLong(4));
+    }
+   }
+   int count=0;for(ArchiveEntry e:incoming)if(existing.add(ArchiveMatch.key(e.event))){insert(e);count++;}
+   db.setTransactionSuccessful();return count;
+  }finally{db.endTransaction();}
+ }
+ int clearAll(){return getWritableDatabase().delete(TABLE,null,null);}
  void update(ArchiveEntry e){
   ContentValues v=new ContentValues();v.put("target",e.target);v.put("gc",e.gc);v.put("message",e.message);
   if(getWritableDatabase().update(TABLE,v,"_id=?",new String[]{Long.toString(e.id)})!=1)throw new IllegalStateException("Archive entry not found");
