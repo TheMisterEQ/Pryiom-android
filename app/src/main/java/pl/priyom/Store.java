@@ -38,7 +38,7 @@ final class Store {
  }
  static synchronized List<Event> events(Context c){String raw=prefs(c).getString("calendar_json","");if(raw.equals(cachedCalendarRaw)&&cachedEvents!=null)return cachedEvents;try{cachedEvents=Collections.unmodifiableList(parse(raw));}catch(Exception ex){cachedEvents=Collections.emptyList();}cachedCalendarRaw=raw;return cachedEvents;}
  static String station(Event e){return e.station;}
- static String url(){LocalDate day=LocalDate.now(ZoneOffset.UTC);return "https://calendar.priyom.org/events?timeMin="+day+"T00:00:00Z&timeMax="+day.plusDays(3)+"T00:00:00Z";}
+ static String url(){return ScheduleWindow.calendarUrl(Instant.now());}
  static String format(Event e,ZoneId z){return DISPLAY_FORMAT.withZone(z).format(e.time);}
  static PendingIntent intent(Context c,String key,String title,String body){Intent i=new Intent(c,AlarmReceiver.class).setData(Uri.parse("priyom://alarm/"+Uri.encode(key))).putExtra("title",title).putExtra("body",body);return PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
  static boolean globalEnabled(Context c){return prefs(c).getBoolean("global_notifications",true);}

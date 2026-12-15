@@ -77,6 +77,8 @@ jobs:
           java -cp "/tmp/priyom-tests:$classes:$sdk/platforms/android-35/android.jar" pl.priyom.StationInfoTest
           javac -encoding UTF-8 -cp "$classes:$sdk/platforms/android-35/android.jar" -d /tmp/priyom-tests app/src/test/java/pl/priyom/ArchiveEntryTest.java
           java -cp "/tmp/priyom-tests:$classes:$sdk/platforms/android-35/android.jar" pl.priyom.ArchiveEntryTest
+          javac -encoding UTF-8 -cp "$classes:$sdk/platforms/android-35/android.jar" -d /tmp/priyom-tests app/src/test/java/pl/priyom/ScheduleWindowTest.java
+          java -cp "/tmp/priyom-tests:$classes:$sdk/platforms/android-35/android.jar" pl.priyom.ScheduleWindowTest
       - name: Verify APK and prepare release assets
         id: apk
         shell: bash
@@ -119,7 +121,9 @@ jobs:
 
           - Android 8.0 (API 26) or newer; unchanged package ID pl.priyom.
           - Schedule and Transmission Archive tabs, swipe and tap navigation.
-          - 1.6.1: preserve short taps on both lines of frequency and UTC cells alongside long-press archiving; stable archive row IDs.
+          - Started transmissions remain in the schedule for 60 minutes by default, dimmed and labeled Started; long-press archiving is still available.
+          - Persistent retention choice in schedule filters: 15/30 min, 1/2/6/24 h from scheduled start. Previous UTC day is fetched for midnight continuity; no automatic archiving.
+          - Upcoming count excludes started rows; scheduled-start and expiry transitions are tested.
           - Long-press schedule rows to save Target, Group Count and multiline Message; archived station metadata and UTC time are retained in a local SQLite database.
           - Tap an archived record to view it; long-press to edit or delete with confirmation.
           - Separate search/filters; archive has no artwork, refresh controls, countdown or notification bells.

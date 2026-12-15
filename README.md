@@ -11,7 +11,8 @@ Independent Android companion for radio listeners following numbers-station tran
 - Long-press a scheduled transmission to manually save Target (ID), Group Count (GC) and a multiline message with its original station, QTH, frequency, mode and UTC timestamp.
 - The private SQLite archive is independent of schedule refreshes; tap a record to read its message, long-press to edit or delete after confirmation. No automatic archiving, no network uploads.
 - Archive search and advanced filters are separate from schedule filters, including Target and GC; no banner, refresh button, countdown or reminder icons in the archive.
-- Three-day UTC calendar window; download on app launch or when the Refresh button is pressed. No periodic refresh.
+- Calendar download covers the previous UTC day and the existing three-day forward calendar window, including past events around UTC midnight. Download on app launch or Refresh only.
+- Started transmissions remain visible for 60 minutes from scheduled start by default. In schedule filters, select 15 min, 30 min, 1 h, 2 h, 6 h or 24 h; the preference is saved independently of filters. Past rows are dimmed, marked Started, and still support long-press archiving. Upcoming count excludes started rows. Archive records never expire with the calendar.
 - Table with station, QTH country flag, frequency, mode, UTC date/time, live start countdown and notification control.
 - Tap station name to open its Priyom page, frequency to open Twente WebSDR tuned to the frequency/mode, or UTC time to open the station schedule.
 - QTH uses case-normalized station IDs, merged catalogue cells, operator fallback, explicitly documented digital variants and missing-station Location/Country rows. Unknown or ambiguous countries are not guessed.
