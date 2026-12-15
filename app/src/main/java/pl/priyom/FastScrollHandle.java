@@ -4,7 +4,7 @@ import android.graphics.*;
 import android.view.*;
 import android.widget.*;
 
-/** Dedicated touch gutter, independent of pager swipes and row action buttons. */
+/** Narrow touch gutter, independent of pager swipes and row action buttons. */
 final class FastScrollHandle extends View implements AbsListView.OnScrollListener {
  private final ListView list;private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
  private final float density;private int total,first,visible;private boolean dragging;private float grab;
@@ -15,7 +15,7 @@ final class FastScrollHandle extends View implements AbsListView.OnScrollListene
  private float range(){return Math.max(0,getHeight()-length());}
  private float top(){return total<=visible?0:range()*Math.min(1f,Math.max(0f,(float)first/Math.max(1,total-visible)));}
  private boolean scrollable(){return total>visible&&visible>0&&getHeight()>0;}
- @Override protected void onDraw(Canvas c){super.onDraw(c);if(!scrollable())return;float width=(dragging?10:5)*density,x=(getWidth()-width)/2,y=top();paint.setColor(dragging?0xff00e0e9:0x9900e0e9);c.drawRoundRect(x,y,x+width,y+length(),3*density,3*density,paint);}
+ @Override protected void onDraw(Canvas c){super.onDraw(c);if(!scrollable())return;float width=Math.min(getWidth(),(dragging?7:4)*density),x=(getWidth()-width)/2,y=top();paint.setColor(dragging?0xff00e0e9:0x9900e0e9);c.drawRoundRect(x,y,x+width,y+length(),3*density,3*density,paint);}
  @Override public boolean onTouchEvent(MotionEvent e){
   switch(e.getActionMasked()){
    case MotionEvent.ACTION_DOWN:if(!scrollable())return false;dragging=true;getParent().requestDisallowInterceptTouchEvent(true);float y=e.getY();grab=y>=top()&&y<=top()+length()?y-top():length()/2;move(y);return true;
