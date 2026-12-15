@@ -54,6 +54,14 @@ final class ArchiveStore extends SQLiteOpenHelper {
    db.setTransactionSuccessful();return count;
   }finally{db.endTransaction();}
  }
+ void updateAll(List<ArchiveEntry> entries){
+  SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+  try{for(ArchiveEntry e:entries)update(e);db.setTransactionSuccessful();}finally{db.endTransaction();}
+ }
+ void removeAll(List<ArchiveEntry> entries){
+  SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+  try{for(ArchiveEntry e:entries)remove(e.id);db.setTransactionSuccessful();}finally{db.endTransaction();}
+ }
  int clearAll(){return getWritableDatabase().delete(TABLE,null,null);}
  void update(ArchiveEntry e){
   ContentValues v=new ContentValues();v.put("target",e.target);v.put("gc",e.gc);v.put("message",e.message);
