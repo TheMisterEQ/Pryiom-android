@@ -74,7 +74,7 @@ jobs:
           day = now.date()
           url = f'https://calendar.priyom.org/events?timeMin={day}T00:00:00Z&timeMax={day+dt.timedelta(days=3)}T00:00:00Z'
           try:
-              with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'Priyom-Android/1.6.7','Accept':'application/json'}), timeout=12) as res:
+              with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'Priyom-Android/1.6.8','Accept':'application/json'}), timeout=12) as res:
                   data = json.load(res)
               starts, ends = [], []
               for item in data['items']:
@@ -154,7 +154,7 @@ jobs:
 
           - Android 8.0 (API 26) or newer; unchanged package ID pl.priyom.
           - Upcoming, Completed and Archive tabs with interactive finger-following horizontal transitions, animated taps, cancelled-drag snap-back and fixed header. Pages retain independent search, filters and scroll position; no full screen rebuild on tab change.
-          - Manual archiving from both calendar tabs; optimized row allocation and cached event labels/keys.
+          - Manual archiving from both calendar tabs; optimized row allocation, correct recycled-row timer binding, cached event labels/keys and clock formatters. Calendar downloads update calendar pages only; archive search caches are retained.
           - Restored the original single calendar request starting at 00:00 UTC today and ending three UTC days later. Upcoming and Completed use the same downloaded response, partitioned locally; no separate historical query. Ongoing events remain in Upcoming until scheduled end (or start if end is absent). Available history depends on the source response.
           - No retention timer; completed events have independent search and filters, no bells, and a live negative elapsed timer from the scheduled end. The banner and schedule/refresh buttons appear only in Upcoming. Tests cover the original request URL, partition boundaries, scheduled end, completion ordering, elapsed timers and UTC midnight.
           - Long-press schedule rows to save Target, Group Count and multiline Message; archived station metadata and UTC time are retained in a local SQLite database.

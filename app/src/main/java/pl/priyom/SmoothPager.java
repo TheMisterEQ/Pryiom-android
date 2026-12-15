@@ -45,6 +45,7 @@ final class SmoothPager extends ViewGroup {
   int w=r-l,h=b-t;for(int i=0;i<getChildCount();i++)getChildAt(i).layout(i*w,0,(i+1)*w,h);
   scrollTo(Math.round(position*w),0);listener.onProgress(position);
  }
+ private void dragTo(float dx){setPosition(Math.max(selected-1f,Math.min(selected+1f,selected-dx/Math.max(1f,getWidth()))));}
  private void setPosition(float next){position=PagerMotion.clamp(next,Math.max(1,getChildCount()));scrollTo(Math.round(position*getWidth()),0);listener.onProgress(position);}
  private void updateAccessibility(){
   for(int i=0;i<getChildCount();i++){
@@ -98,8 +99,8 @@ final class SmoothPager extends ViewGroup {
   if(!PagerMotion.horizontal(dx,dy,slop))return false;
   // Do not steal a gesture directed beyond the first/last page.
   if((selected==0&&dx>0)||(selected==getChildCount()-1&&dx<0))return false;
-  dragging=true;listener.onDragStarted();getParent().requestDisallowInterceptTouchEvent(true);
-  setPosition(selected-dx/Math.max(1f,getWidth()));return true;
+  dragging=true;listener.onDragStarted();if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);
+  dragTo(dx);return true;
  }
  @Override public boolean onInterceptTouchEvent(MotionEvent event){
   if(event.getActionMasked()==MotionEvent.ACTION_MOVE)return dragging||tryDrag(event);
@@ -111,7 +112,7 @@ final class SmoothPager extends ViewGroup {
    case MotionEvent.ACTION_MOVE:
     if(!dragging&&!tryDrag(event))return true;
     int index=event.findPointerIndex(pointerId);
-    if(index>=0)setPosition(selected-(event.getX(index)-downX)/Math.max(1f,getWidth()));
+    if(index>=0)dragTo(event.getX(index)-downX);
     return true;
    case MotionEvent.ACTION_UP:
     if(dragging){float vx=0;if(velocity!=null){velocity.computeCurrentVelocity(1000,maximumVelocity);vx=velocity.getXVelocity(pointerId);}animateTo(PagerMotion.target(selected,position,vx,minimumVelocity,getChildCount()));}

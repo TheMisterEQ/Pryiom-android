@@ -40,6 +40,7 @@ public class MainActivity extends Activity {
  Map<String,Long> calendarRowIds=new HashMap<>();
  long nextCalendarRowId=1;
  void setCalendar(List<Store.Event> source){
+  for(Store.Event e:events){searchIndex.remove(e);utcTimes.remove(e);}
   events=source;
   List<Store.Event> ordered=new ArrayList<>(source);
   ordered.sort(Store.COMPLETED_ORDER);
@@ -58,6 +59,8 @@ public class MainActivity extends Activity {
  static final Pattern FREQ_RANGE=Pattern.compile("^(\\d+(?:\\.\\d+)?)\\s*-\\s*(\\d+(?:\\.\\d+)?)\\s*(?:khz)?$");
  static final Pattern TIME_RANGE=Pattern.compile("^(\\d{2}:\\d{2})\\s*-\\s*(\\d{2}:\\d{2})$");
  static final DateTimeFormatter CLOCK_FMT=DateTimeFormatter.ofPattern("HH:mm:ss",Locale.ROOT);
+ static final DateTimeFormatter UTC_CLOCK_FMT=CLOCK_FMT.withZone(ZoneOffset.UTC);
+ ZoneId clockZone=ZoneId.systemDefault();DateTimeFormatter localClockFormat=CLOCK_FMT.withZone(clockZone);
  static final DateTimeFormatter DATE_FMT=DateTimeFormatter.ofPattern("dd.MM",Locale.ROOT).withZone(ZoneOffset.UTC);
  boolean busy=false,active=false,destroyed=false; boolean exactNoticeShown=false;
  Map<String,String> countries=new HashMap<>(); int refreshGeneration=0;
@@ -126,7 +129,7 @@ public class MainActivity extends Activity {
   for(Page page:pages)if(page!=null)page.render();
   updateHeader();
  }
- void render(){renderAll();}
+ void renderCalendar(){pages[FUTURE].render();pages[COMPLETED].render();updateHeader();}
  void buildUi(){
   if(pager!=null){pager.dispose();pager=null;}
   status=null;updated=null;
@@ -153,12 +156,12 @@ public class MainActivity extends Activity {
    public boolean canDrag(float screenX,float screenY){Page page=pages[selectedTab];return page.search==null||!inside(page.search,screenX,screenY);}
    public void onDragStarted(){hideKeyboard();}
   });
-  for(Page page:pages)pager.addView(page.build());
+  for(Page page:pages)pager.addView(page.build(),new ViewGroup.LayoutParams(-1,-1));
   root.addView(pager,new LinearLayout.LayoutParams(-1,0,1));
   pager.setPageImmediately(selectedTab);updateTabs();root.requestFocus();updateClock(Instant.now());updateHeader();
  }
  static boolean inside(View view,float x,float y){int[] loc=new int[2];view.getLocationOnScreen(loc);return x>=loc[0]&&x<loc[0]+view.getWidth()&&y>=loc[1]&&y<loc[1]+view.getHeight();}
- void updateClock(Instant now){setTextIfChanged(clock,"UTC "+CLOCK_FMT.withZone(utc).format(now));setTextIfChanged(localClock,"LOCAL "+CLOCK_FMT.withZone(ZoneId.systemDefault()).format(now));}
+ void updateClock(Instant now){ZoneId current=ZoneId.systemDefault();if(!current.equals(clockZone)){clockZone=current;localClockFormat=CLOCK_FMT.withZone(current);}setTextIfChanged(clock,"UTC "+UTC_CLOCK_FMT.format(now));setTextIfChanged(localClock,"LOCAL "+localClockFormat.format(now));}
  void setTextIfChanged(TextView v,String s){if(!TextUtils.equals(v.getText(),s))v.setText(s);}
  final Runnable tick=new Runnable(){public void run(){
   if(!active)return;Instant now=Instant.now();updateClock(now);
@@ -184,7 +187,7 @@ public class MainActivity extends Activity {
   HttpURLConnection c=(HttpURLConnection)new URL(ScheduleWindow.calendarUrl(Instant.now())).openConnection();
   try{
    c.setConnectTimeout(15000);c.setReadTimeout(20000);
-   c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.6.7");
+   c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.6.8");
    int http=c.getResponseCode();if(http!=200)throw new IOException("HTTP "+http);
    return read(c.getInputStream());
   }finally{c.disconnect();}
@@ -200,14 +203,14 @@ public class MainActivity extends Activity {
     raw=downloadCalendar();parsed=Store.parse(raw);
    }catch(Exception e){
     runOnUiThread(()->{if(destroyed||generation!=refreshGeneration)return;
-     busy=false;pages[FUTURE].refreshButton.setEnabled(true);render();
+     busy=false;pages[FUTURE].refreshButton.setEnabled(true);renderCalendar();
      boolean cached=Store.prefs(this).contains("calendar_json");
      Toast.makeText(this,t("error")+(cached?" • "+t("cached"):""),Toast.LENGTH_SHORT).show();
     });return;
    }
    runOnUiThread(()->{if(destroyed||generation!=refreshGeneration)return;
     Store.saveCalendar(this,raw,parsed);
-    setCalendar(parsed);invalidateSearchIndex();Store.schedule(this);render();
+    setCalendar(parsed);Store.schedule(this);renderCalendar();
    });
    Map<String,String> fresh=Collections.emptyMap();
    try{
@@ -221,7 +224,7 @@ public class MainActivity extends Activity {
      boolean changed=false;for(Map.Entry<String,String> e:result.entrySet())if(!Objects.equals(countries.put(e.getKey(),e.getValue()),e.getValue()))changed=true;
      if(changed){invalidateSearchIndex();StationInfo.save(this,countries);}
     }
-    render();
+    renderCalendar();
    });
   },"Priyom-refresh").start();
  }
@@ -229,7 +232,7 @@ public class MainActivity extends Activity {
 
  static String pad2(long n){return n<10?"0"+n:Long.toString(n);}
  static String normalize(String s){return MARKS.matcher(java.text.Normalizer.normalize(s.toLowerCase(Locale.ROOT).replace('ł','l'),java.text.Normalizer.Form.NFD)).replaceAll("");}
- void invalidateSearchIndex(){searchIndex.clear();utcTimes.clear();countryAliases.clear();}
+ void invalidateSearchIndex(){for(Store.Event e:events)searchIndex.remove(e);countryAliases.clear();}
  String eventTime(Store.Event e){return utcTimes.computeIfAbsent(e,k->hhmm.withZone(utc).format(k.time));}
  String eventCountry(Store.Event e){ArchiveEntry entry=archiveEntries.get(e);return entry==null?countries.getOrDefault(e.station,""):entry.country;}
  String eventHay(Store.Event e){
@@ -398,7 +401,7 @@ public class MainActivity extends Activity {
    else bell=null;
    View.OnLongClickListener longPress=v->{if(event==null)return false;if(archiveTab)archiveMenu(archiveEntries.get(event));else archiveEditor(event,null);return true;};
    for(View v:new View[]{outer,line,st,qth,flag,name,freq,frequency,mode,utcTime,date,time,cd,target,gc})if(v!=null)v.setOnLongClickListener(longPress);
-   outer.setTag(MainActivity.this);
+   outer.setTag(this);
   }
   void setLink(View v,String url){v.setOnClickListener(url==null?null:w->open(url));v.setClickable(url!=null);}
   void bind(Store.Event e,int position){
