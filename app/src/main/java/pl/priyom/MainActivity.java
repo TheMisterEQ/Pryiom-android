@@ -274,7 +274,7 @@ public class MainActivity extends Activity {
   HttpURLConnection c=(HttpURLConnection)new URL(ScheduleWindow.calendarUrl(Instant.now())).openConnection();
   try{
    c.setConnectTimeout(15000);c.setReadTimeout(20000);
-   c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.7.3");
+   c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.7.4");
    int http=c.getResponseCode();if(http!=200)throw new IOException("HTTP "+http);
    return read(c.getInputStream());
   }finally{c.disconnect();}
@@ -616,6 +616,76 @@ public class MainActivity extends Activity {
   else{e.setInputType(numeric?InputType.TYPE_CLASS_NUMBER:InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(numeric?9:80)});}
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,multi?-2:dp(44));lp.setMargins(0,dp(3),0,dp(5));panel.addView(e,lp);return e;
  }
+ String groupSummary(MessageGroups.Result result){
+  if(!result.checked)return t("group_unchecked");
+  StringBuilder text=new StringBuilder(t("group_full")).append(": ").append(result.full);
+  if(result.expected>=0)text.append(" / ").append(result.expected);
+  if(result.incomplete>0)text.append(" • ").append(t("group_incomplete")).append(": ").append(result.incomplete);
+  if(result.unknown>0)text.append(" • ").append(t("group_unknown")).append(": ").append(result.unknown);
+  if(result.expected>=0&&result.expected!=result.full)text.append(" • ").append(t(result.expected>result.full?"group_missing":"group_extra")).append(": ").append(Math.abs(result.expected-result.full));
+  return text.toString();
+ }
+ /** One controller for single and batch forms. Existing messages are not reformatted on open,
+  * changing the mode is non-destructive, and formatting is limited to newly edited tokens. */
+ final class GroupEditor{
+  final Store.Event event;final EditText gc,body;final TextView summary;final Spinner format;
+  int mode=MessageGroups.AUTO;boolean updating;int start,count;
+  final int[] modes={MessageGroups.AUTO,3,4,5,6,MessageGroups.OFF};
+  GroupEditor(LinearLayout panel,Store.Event event,EditText gc,String initial){
+   this.event=event;this.gc=gc;
+   LinearLayout controls=horizontal();TextView name=label(t("group_format"));weight(controls,name,1,-2);
+   format=new Spinner(MainActivity.this,Spinner.MODE_DROPDOWN);
+   int auto=MessageGroups.automatic(event.station);
+   String[] names={auto==0?t("group_auto_unknown"):t("group_auto")+" ("+auto+")","3","4","5","6",t("group_off")};
+   ArrayAdapter<String> adapter=new ArrayAdapter<>(MainActivity.this,android.R.layout.simple_spinner_item,names);adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);format.setAdapter(adapter);format.setContentDescription(t("group_format"));weight(controls,format,1.3f,dp(38));panel.addView(controls);
+   body=archiveField(panel,t("message_hint"),initial,false,true);
+   summary=label("");summary.setTextSize(12);panel.addView(summary);
+   format.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> parent,View view,int position,long id){mode=modes[position];update();}public void onNothingSelected(AdapterView<?> parent){}});
+   body.addTextChangedListener(new TextWatcher(){
+    public void beforeTextChanged(CharSequence s,int a,int c,int f){}
+    public void onTextChanged(CharSequence s,int a,int before,int added){if(!updating){start=a;count=added;}}
+    public void afterTextChanged(Editable text){
+     if(updating)return;
+     // Don't alter an IME's active composing span.
+     if(android.view.inputmethod.BaseInputConnection.getComposingSpanStart(text)<0&&count>0){
+      int cursor=body.getSelectionEnd();if(cursor<0)cursor=text.length();
+      MessageGroups.Edit edit=MessageGroups.formatEdit(text.toString(),MessageGroups.width(event.station,mode),start,count,cursor);
+      if(!TextUtils.equals(text,edit.text)){
+       updating=true;
+       try{
+        String old=text.toString();int first=0,tail=0;
+        while(first<old.length()&&first<edit.text.length()&&old.charAt(first)==edit.text.charAt(first))first++;
+        while(tail<old.length()-first&&tail<edit.text.length()-first&&old.charAt(old.length()-1-tail)==edit.text.charAt(edit.text.length()-1-tail))tail++;
+        text.replace(first,old.length()-tail,edit.text,first,edit.text.length()-tail);
+        body.setSelection(Math.max(0,Math.min(text.length(),edit.cursor)));
+       }finally{updating=false;}
+      }
+     }
+     update();
+    }
+   });
+   gc.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){}public void afterTextChanged(Editable e){update();}});
+   update();
+  }
+  MessageGroups.Result result(){return MessageGroups.inspect(event.station,mode,body.getText().toString(),gc.getText().toString().trim());}
+  void update(){MessageGroups.Result result=result();setTextIfChanged(summary,groupSummary(result));summary.setTextColor(result.mismatch()?0xffffcc66:MUTED);}
+ }
+ final class GroupWarning{
+  final int index;final String title;
+  GroupWarning(int index,Store.Event e,String country,String target,MessageGroups.Result result){
+   this.index=index;title=archiveMeta(e,country)+" • "+t("target")+": "+(target.isEmpty()?"—":target)+"\n"+groupSummary(result);
+  }
+ }
+ void confirmGroups(List<GroupWarning> warnings,int total,java.util.function.IntConsumer jump,Runnable save){
+  if(warnings.isEmpty()){save.run();return;}
+  // A ListView-backed dialog keeps even a large number of warnings scrollable.
+  String[] rows=new String[warnings.size()];for(int i=0;i<rows.length;i++)rows[i]=warnings.get(i).title;
+  LinearLayout panel=vertical();panel.setPadding(dp(12),dp(4),dp(12),dp(4));panel.addView(label(t("group_warning_question")));
+  ListView list=new ListView(this);list.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_list_item_1,rows));panel.addView(list,new LinearLayout.LayoutParams(-1,dp(Math.max(72,Math.min(320,getResources().getConfiguration().screenHeightDp-220)))));
+  AlertDialog warning=new AlertDialog.Builder(this).setTitle(t("group_warning")+" ("+warnings.size()+"/"+total+")").setView(panel)
+   .setNegativeButton(t("group_return"),null).setPositiveButton(t("group_save_anyway"),(dialog,which)->save.run()).create();
+  list.setOnItemClickListener((parent,view,which,id)->{warning.dismiss();jump.accept(warnings.get(which).index);});warning.show();
+ }
  String archiveMeta(Store.Event e,String country){
   return e.station+"  "+StationInfo.flag(country)+"  "+(country.isEmpty()?t("unknown"):Lang.country(country,Lang.locale(this)))+"\n"+Store.frequency(e)+"  "+e.mode+"  •  "+eventTime(e)+" UTC  "+ARCHIVE_DATE.format(e.time);
  }
@@ -629,16 +699,21 @@ public class MainActivity extends Activity {
   EditText targetField=archiveField(targets,"123",existing==null?"":existing.target,false,false);
   EditText groupField=archiveField(groups,"20",existing==null?"":existing.gc,true,false);
   weight(fields,targets,1,-2);View gap=new View(this);fields.addView(gap,new LinearLayout.LayoutParams(dp(8),1));weight(fields,groups,1,-2);panel.addView(fields);
-  panel.addView(label(t("message")));EditText message=archiveField(panel,t("message_hint"),existing==null?"":existing.message,false,true);
+  panel.addView(label(t("message")));GroupEditor editor=new GroupEditor(panel,e,groupField,existing==null?"":existing.message);EditText message=editor.body;
   AlertDialog d=new AlertDialog.Builder(this).setTitle(t(existing==null?"archive_add":"archive_edit")).setView(scroll).setNegativeButton(t("cancel"),null).setPositiveButton(t("save"),null).create();
   d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(b->{
    String target=targetField.getText().toString().trim(),gc=groupField.getText().toString().trim(),body=message.getText().toString();
    if(!ArchiveEntry.validCount(gc)){groupField.setError(t("invalid_gc"));return;}
    if(!archiveAvailable())return;
-   try{
-    if(existing==null)archiveStore.insertNewEmissions(Collections.singletonList(new ArchiveEntry(0,e,country,target,gc,body)));else archiveStore.update(existing.edited(target,gc,body));
-   }catch(RuntimeException ex){Toast.makeText(this,t("archive_error"),Toast.LENGTH_LONG).show();return;}
-   archiveChanged();d.dismiss();Toast.makeText(this,t(existing==null?"archive_added":"archive_saved"),Toast.LENGTH_SHORT).show();
+   List<GroupWarning> warnings=new ArrayList<>();
+   MessageGroups.Result result=editor.result();if(result.mismatch())warnings.add(new GroupWarning(0,e,country,target,result));
+   confirmGroups(warnings,1,index->{message.requestFocus();},()->{
+    if(!archiveAvailable())return;
+    try{
+     if(existing==null)archiveStore.insertNewEmissions(Collections.singletonList(new ArchiveEntry(0,e,country,target,gc,body)));else archiveStore.update(existing.edited(target,gc,body));
+    }catch(RuntimeException ex){Toast.makeText(this,t("archive_error"),Toast.LENGTH_LONG).show();return;}
+    archiveChanged();d.dismiss();Toast.makeText(this,t(existing==null?"archive_added":"archive_saved"),Toast.LENGTH_SHORT).show();
+   });
   }));
   panel.setFocusableInTouchMode(true);panel.requestFocus();d.show();if(d.getWindow()!=null)d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
  }
@@ -688,7 +763,7 @@ public class MainActivity extends Activity {
  final class BatchArchiveDialog{
    static final int CHUNK=8;
    final Page page;final List<Store.Event> events;final List<ArchiveEntry> existing;final String[][] drafts;
-   final List<EditText[]> editors=new ArrayList<>();LinearLayout cards;ScrollView scroll;AlertDialog dialog;
+   final List<EditText[]> editors=new ArrayList<>();final List<GroupEditor> groupEditors=new ArrayList<>();LinearLayout cards;ScrollView scroll;AlertDialog dialog;
    BatchArchiveDialog(Page page,List<Store.Event> events,List<ArchiveEntry> existing){
     this.page=page;this.events=events;this.existing=existing;drafts=new String[events.size()][3];
     for(int i=0;i<drafts.length;i++){ArchiveEntry a=existing==null?null:existing.get(i);drafts[i]=a==null?new String[]{"","",""}:new String[]{a.target,a.gc,a.message};}
@@ -706,7 +781,7 @@ public class MainActivity extends Activity {
     for(int i=from;i<end;i++){
      Store.Event e=events.get(i);LinearLayout card=vertical();card.setPadding(dp(8),dp(5),dp(8),dp(5));card.setBackground(surface(BG,EDGE,8));TextView meta=label(archiveMeta(e,existing==null?eventCountry(e):existing.get(i).country));meta.setTextColor(CYAN);card.addView(meta);
      LinearLayout fields=horizontal(),a=vertical(),b=vertical();a.addView(label(t("target")));b.addView(label(t("group_count")));EditText target=archiveField(a,"123",drafts[i][0],false,false),gc=archiveField(b,"20",drafts[i][1],true,false);weight(fields,a,1,-2);View gap=new View(MainActivity.this);fields.addView(gap,new LinearLayout.LayoutParams(dp(6),1));weight(fields,b,1,-2);card.addView(fields);
-     card.addView(label(t("message")));EditText body=archiveField(card,t("message_hint"),drafts[i][2],false,true);body.setMinLines(3);editors.add(new EditText[]{target,gc,body});LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(6);cards.addView(card,cp);
+     card.addView(label(t("message")));GroupEditor editor=new GroupEditor(card,e,gc,drafts[i][2]);groupEditors.add(editor);EditText body=editor.body;body.setMinLines(3);editors.add(new EditText[]{target,gc,body});LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(6);cards.addView(card,cp);
     }
    }
    boolean capture(){
@@ -716,8 +791,19 @@ public class MainActivity extends Activity {
    void save(){
     if(!capture()||!archiveAvailable())return;
     List<ArchiveEntry> records=new ArrayList<>();for(int i=0;i<events.size();i++){Store.Event e=events.get(i);if(existing!=null){ArchiveEntry a=existing.get(i);if(!a.target.equals(drafts[i][0])||!a.gc.equals(drafts[i][1])||!a.message.equals(drafts[i][2]))records.add(a.edited(drafts[i][0],drafts[i][1],drafts[i][2]));}else if(savedEmission(e)==null)records.add(new ArchiveEntry(0,e,eventCountry(e),drafts[i][0],drafts[i][1],drafts[i][2]));}
-    try{int count;if(existing==null)count=archiveStore.insertNewEmissions(records);else{archiveStore.updateAll(records);count=records.size();}page.cancelSelection();archiveChanged();dialog.dismiss();Toast.makeText(MainActivity.this,t(existing==null?"archive_added":"archive_saved")+": "+count,Toast.LENGTH_SHORT).show();}
-    catch(RuntimeException ex){Toast.makeText(MainActivity.this,t("archive_error"),Toast.LENGTH_LONG).show();}
+    List<GroupWarning> warnings=new ArrayList<>();
+    for(int i=0;i<groupEditors.size();i++){
+     GroupEditor editor=groupEditors.get(i);Store.Event e=events.get(i);if(existing==null&&savedEmission(e)!=null)continue;
+     // Unopened, unchanged historical records aren't edited or validated.
+     MessageGroups.Result result=editor.result();if(result.mismatch())warnings.add(new GroupWarning(i,e,existing==null?eventCountry(e):existing.get(i).country,drafts[i][0],result));
+    }
+    confirmGroups(warnings,events.size(),index->{
+     if(index<cards.getChildCount()){View card=cards.getChildAt(index);scroll.post(()->{scroll.smoothScrollTo(0,card.getTop());});}
+    },()->{
+     if(!archiveAvailable())return;
+     try{int count;if(existing==null)count=archiveStore.insertNewEmissions(records);else{archiveStore.updateAll(records);count=records.size();}page.cancelSelection();archiveChanged();dialog.dismiss();Toast.makeText(MainActivity.this,t(existing==null?"archive_added":"archive_saved")+": "+count,Toast.LENGTH_SHORT).show();}
+     catch(RuntimeException ex){Toast.makeText(MainActivity.this,t("archive_error"),Toast.LENGTH_LONG).show();}
+    });
    }
   }
   void showExactAlarmHelp(boolean manual){

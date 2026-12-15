@@ -6,6 +6,20 @@ final class Lang {
  static final String[] NAMES={"🇵🇱 Polski","🇬🇧 English","🇷🇺 Русский","🇩🇪 Deutsch","🇪🇸 Español","🇺🇦 Українська"};
  static final Map<String,String[]> WORDS=new HashMap<>();
  static {
+WORDS.put("group_format",new String[]{"Format grup","Group format","Формат групп","Gruppenformat","Formato de grupos","Формат груп"});
+WORDS.put("group_auto",new String[]{"Auto","Auto","Авто","Auto","Auto","Авто"});
+WORDS.put("group_off",new String[]{"Wył.","Off","Выкл.","Aus","Desact.","Вимк."});
+WORDS.put("group_full",new String[]{"Pełne grupy","Complete groups","Полные группы","Vollständige Gruppen","Grupos completos","Повні групи"});
+WORDS.put("group_incomplete",new String[]{"Niepełne grupy","Incomplete groups","Неполные группы","Unvollständige Gruppen","Grupos incompletos","Неповні групи"});
+WORDS.put("group_unknown",new String[]{"Grupy z nieznanymi cyframi","Groups with unknown digits","Группы с неизвестными цифрами","Gruppen mit unbekannten Ziffern","Grupos con dígitos desconocidos","Групи з невідомими цифрами"});
+WORDS.put("group_unchecked",new String[]{"Formatowanie i kontrola wyłączone","Formatting and validation off","Форматирование и проверка отключены","Formatierung und Prüfung aus","Formato y validación desactivados","Форматування та перевірку вимкнено"});
+WORDS.put("group_auto_unknown",new String[]{"Auto: nieznany format","Auto: unknown format","Авто: неизвестный формат","Auto: unbekanntes Format","Auto: formato desconocido","Авто: невідомий формат"});
+WORDS.put("group_warning",new String[]{"Niezgodność liczby grup","Group count discrepancy","Несоответствие числа групп","Abweichende Gruppenanzahl","Discrepancia de grupos","Невідповідність кількості груп"});
+WORDS.put("group_warning_question",new String[]{"Czy mimo niezgodności chcesz zapisać wiadomości? Wybierz wpis, aby wrócić do jego edycji.","Save despite discrepancies? Select an entry to return to its editor.","Сохранить несмотря на расхождения? Выберите запись для редактирования.","Trotz Abweichungen speichern? Eintrag zum Bearbeiten auswählen.","¿Guardar pese a las discrepancias? Selecciona una entrada para editarla.","Зберегти попри розбіжності? Виберіть запис для редагування."});
+WORDS.put("group_save_anyway",new String[]{"Zapisz mimo to","Save anyway","Всё равно сохранить","Trotzdem speichern","Guardar de todos modos","Зберегти попри це"});
+WORDS.put("group_return",new String[]{"Wróć","Back","Назад","Zurück","Volver","Назад"});
+WORDS.put("group_missing",new String[]{"Brak pełnych grup","Missing complete groups","Не хватает полных групп","Fehlende vollständige Gruppen","Grupos completos faltantes","Бракує повних груп"});
+WORDS.put("group_extra",new String[]{"Nadmiar pełnych grup","Extra complete groups","Лишние полные группы","Zusätzliche vollständige Gruppen","Grupos completos sobrantes","Зайві повні групи"});
 WORDS.put("fast_scroll",new String[]{"Szybkie przewijanie","Fast scroll","Быстрая прокрутка","Schnell scrollen","Desplazamiento rápido","Швидке прокручування"});
 WORDS.put("selected_count",new String[]{"Zaznaczono","Selected","Выбрано","Ausgewählt","Seleccionadas","Вибрано"});
 WORDS.put("select_all",new String[]{"Zaznacz/odznacz wszystkie","Select/deselect all","Выбрать/снять все","Alle aus-/abwählen","Seleccionar/deseleccionar todo","Вибрати/скасувати всі"});
