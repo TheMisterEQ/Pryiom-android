@@ -1,6 +1,5 @@
 package pl.priyom;
 import java.util.*;
-import java.util.regex.*;
 
 /** Payload transcription, not a decoder. Never removes or invents received symbols. */
 final class MessageGroups {
@@ -45,7 +44,7 @@ final class MessageGroups {
  }
  /** Numeric / question-mark tokens only; standalone notes aren't counted as received groups.
   * Unknown Auto profiles have no trustworthy grouping rule, so validation is disabled. */
- static Result inspect(String station,int mode,String body,String gc){
+ static Result inspect(String station,int mode,CharSequence body,String gc){
   int width=width(station,mode);int expected=-1;
   if(gc!=null&&!gc.isEmpty())try{expected=Integer.parseInt(gc);}catch(NumberFormatException ignored){}
   if(width==0)return new Result(0,0,0,expected,width,false);

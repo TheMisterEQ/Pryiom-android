@@ -26,6 +26,8 @@ public final class MessageGroupsTest {
   check(!MessageGroups.inspect("E11",-1,"","0").mismatch());
   check(MessageGroups.inspect("E11",-1,"12345 12345","1").full==2);
   check(MessageGroups.inspect("E11",4,"0000 1234","2").full==2);
+  eq(MessageGroups.formatEdit("12345 note 6789012345",5,11,10,21).text,"12345 note 67890 12345");
+  eq(format("a1234567 001234 12:34 12345\n67890",5),"a1234567 00123 4 12:34 12345\n67890");
   for(String k:new String[]{"group_format","group_auto","group_off","group_full","group_incomplete","group_unknown","group_unchecked","group_auto_unknown","group_warning","group_warning_question","group_save_anyway","group_return","group_missing","group_extra"})check(Lang.WORDS.get(k).length==6);
   System.out.println("Message group formatting, cursor, preserved notes, mismatch and localization tests passed.");
  }
