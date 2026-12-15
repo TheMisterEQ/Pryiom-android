@@ -20,6 +20,10 @@ final class ScheduleWindow {
   if(started(start,now))return 0;
   Duration d=Duration.between(now,start);return d.getSeconds()+(d.getNano()>0?1:0);
  }
+ static String elapsedLabel(Instant end,Instant now){
+  long elapsed=Math.max(0,Duration.between(end,now).getSeconds());
+  return String.format(java.util.Locale.ROOT,"-%02d:%02d:%02d",elapsed/3600,(elapsed/60)%60,elapsed%60);
+ }
  static String url(Instant from,Instant to){return "https://calendar.priyom.org/events?timeMin="+from+"&timeMax="+to;}
  static String[] calendarUrls(Instant now){
   Instant anchor=now.truncatedTo(ChronoUnit.SECONDS);

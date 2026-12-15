@@ -6,6 +6,7 @@ final class Lang {
  static final String[] NAMES={"🇵🇱 Polski","🇬🇧 English","🇷🇺 Русский","🇩🇪 Deutsch","🇪🇸 Español","🇺🇦 Українська"};
  static final Map<String,String[]> WORDS=new HashMap<>();
  static {
+WORDS.put("elapsed_since_end",new String[]{"Czas od zakończenia","Time since end","Время после конца","Zeit seit Ende","Tiempo desde el fin","Час після завершення"});
 WORDS.put("future_tab",new String[]{"Przyszłe","Upcoming","Будущие","Bevorstehend","Próximas","Майбутні"});
 WORDS.put("completed_tab",new String[]{"Zakończone","Completed","Завершённые","Beendet","Finalizadas","Завершені"});
 WORDS.put("archive_short",new String[]{"Archiwum","Archive","Архив","Archiv","Archivo","Архів"});

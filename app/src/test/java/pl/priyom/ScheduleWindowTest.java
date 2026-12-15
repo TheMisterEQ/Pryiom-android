@@ -21,6 +21,10 @@ public final class ScheduleWindowTest {
   Store.Event e=new Store.Event("E11","E11",11559,"USB","",start,end);eq(end,e.end);
   eq(start,new Store.Event("E11","E11",11559,"USB","",start).end);
   for(String key:new String[]{"future_tab","completed_tab","archive_short","completed_empty","future_empty"}){String[] a=Lang.WORDS.get(key);eq(6,a.length);for(String v:a)eq(false,v.isBlank());}
+  eq("-00:00:00",ScheduleWindow.elapsedLabel(end,end));
+  eq("-00:15:32",ScheduleWindow.elapsedLabel(end,end.plusSeconds(932)));
+  eq("-71:59:59",ScheduleWindow.elapsedLabel(end,end.plusSeconds(259199)));
+  eq(6,Lang.WORDS.get("elapsed_since_end").length);
   System.out.println("Symmetric calendar window regression tests passed.");
  }
 }
