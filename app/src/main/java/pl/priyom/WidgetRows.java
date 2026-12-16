@@ -9,10 +9,10 @@ import java.util.*;
 public class WidgetRows extends RemoteViewsService {
  @Override public RemoteViewsFactory onGetViewFactory(Intent intent){return new Rows(getApplicationContext(),false);}
  @android.annotation.TargetApi(31)
- static RemoteViews.RemoteCollectionItems directCollection(Context c){
+ static RemoteViews.RemoteCollectionItems directCollection(Context c,int limit){
   Rows rows=new Rows(c,true);rows.onDataSetChanged();
   RemoteViews.RemoteCollectionItems.Builder builder=new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(1);
-  for(int i=0;i<rows.getCount();i++)builder.addItem(rows.getItemId(i),rows.getViewAt(i));
+  for(int i=0;i<Math.min(rows.getCount(),limit);i++)builder.addItem(rows.getItemId(i),rows.getViewAt(i));
   return builder.build();
  }
  static final class Item{
@@ -64,10 +64,12 @@ public class WidgetRows extends RemoteViewsService {
    }else v.setTextViewText(R.id.widget_timer_host,ScheduleWindow.minuteCountdown(e.time,now));
    v.setTextColor(R.id.widget_timer_host,item.reminder?MainActivity.CYAN:MainActivity.MUTED);
    Intent app=new Intent().putExtra("widget_url","");
-   for(int id:new int[]{R.id.widget_row_root,R.id.widget_row_card,R.id.widget_qth,R.id.widget_flag,R.id.widget_country,R.id.widget_timer_host,R.id.widget_started,R.id.widget_timer_cell})v.setOnClickFillInIntent(id,app);
+   // A parent handles taps on its non-clickable text children. Avoid repeating
+   // identical parcelled intents on every label (especially long URLs).
+   for(int id:new int[]{R.id.widget_row_root,R.id.widget_qth,R.id.widget_timer_cell})v.setOnClickFillInIntent(id,app);
    link(v,R.id.widget_station,item.stationUrl);
-   String web=item.web;for(int id:new int[]{R.id.widget_freq_cell,R.id.widget_freq,R.id.widget_mode})link(v,id,web);
-   String schedule=item.schedule;for(int id:new int[]{R.id.widget_time_cell,R.id.widget_event_time,R.id.widget_event_date})link(v,id,schedule);
+   link(v,R.id.widget_freq_cell,item.web);
+   link(v,R.id.widget_time_cell,item.schedule);
    return v;
   }
   void link(RemoteViews v,int id,String url){v.setOnClickFillInIntent(id,new Intent().putExtra("widget_url",url==null?"":url));}
