@@ -328,7 +328,7 @@ public class MainActivity extends Activity {
  void refresh(){
   if(busy||destroyed)return;busy=true;pages[FUTURE].refreshButton.setEnabled(false);if(selectedTab==FUTURE)status.setText(t("loading"));
   CalendarRefresh.request(this,success->{if(destroyed)return;busy=false;pages[FUTURE].refreshButton.setEnabled(true);syncShared();
-   if(!success)Toast.makeText(this,t("error")+CalendarRefresh.errorDetail()+(Store.prefs(this).contains("calendar_json")?" • "+t("cached"):""),Toast.LENGTH_LONG).show();
+   if(!success)Toast.makeText(this,t("error")+(Store.prefs(this).contains("calendar_json")?" • "+t("cached"):""),Toast.LENGTH_SHORT).show();
   });
  }
  String countdown(Store.Event e,Instant now){long s=ScheduleWindow.secondsUntil(e.time,now);if(s<=0)return t("on_air_now");return pad2(s/3600)+":"+pad2((s/60)%60)+":"+pad2(s%60);}
