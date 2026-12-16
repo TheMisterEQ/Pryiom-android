@@ -2,7 +2,7 @@ name: Build and publish Priyom APK
 
 on:
   push:
-    branches: [main, v1.8-widget, v1.8.1-widget, v1.8.2-timers, v1.8.3-archive]
+    branches: [main, v1.8-widget, v1.8.1-widget, v1.8.2-timers, v1.8.3-archive, v1.8.4-dialog]
     paths-ignore:
       - '**.md'
       - '.github/workflows/release-maintenance.yml'
@@ -74,7 +74,7 @@ jobs:
           day = now.date()
           url = f'https://calendar.priyom.org/events?timeMin={day}T00:00:00Z&timeMax={day+dt.timedelta(days=3)}T00:00:00Z'
           try:
-              with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'Priyom-Android/1.8.3','Accept':'application/json'}), timeout=12) as res:
+              with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'Priyom-Android/1.8.4','Accept':'application/json'}), timeout=12) as res:
                   data = json.load(res)
               starts, ends = [], []
               for item in data['items']:
@@ -166,6 +166,7 @@ jobs:
           cat > /tmp/release-notes.md <<'NOTES'
           Android APK for the independent Priyom project.
 
+          - V1.8.4: archive details fit message content naturally, with capped scrolling for long messages and fixed visible actions.
           - V1.8.3: widget countdowns in HH:mm with minute-boundary updates; header and app retain seconds. Single and multi-selected archive exports in .priyom format; separate red-outlined Delete action. No archive schema changes.
           - V1.8.2: widget countdown lifecycle workaround, fresh native timer children and a shared elapsed-time reference to reduce frozen or inconsistent countdowns after scrolling. WebSDR links now fall back to USB for unsupported modulation in both app and widget. Tapping the app countdown no longer opens the emission description.
           - V1.8.1: compact widget header with centered clocks and inset buttons; localized two-line bold white on-air status in both schedule tables (Polish: Aktualnie nadaje).

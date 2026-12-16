@@ -25,6 +25,10 @@ Independent Android companion for radio listeners following numbers-station tran
 - UTC and local clocks; country flags with localized names; six languages (English, Polish, German, Spanish, Russian and Ukrainian).
 - Dark navy/cyan interface, recycled rows, stable row IDs, debounced search and cached calendar metadata. Only visible-page timers update every second; pages and their adapters are retained during navigation. Download failures use transient Toast notifications.
 
+## Version 1.8.4
+
+- Archive message details adapt to the actual content height. Short messages no longer leave a large blank space; long messages remain scrollable with the action buttons visible below.
+
 ## Version 1.8.3
 
 - Widget table countdowns use HH:mm, rounded up to the next minute, refreshed at minute boundaries and emission transitions. Header clocks and in-app timers retain seconds. Android may defer widget alarms; exact real-time behavior is not guaranteed.
