@@ -11,8 +11,8 @@ final class WidgetFilters {
  final int status;
  final List<Query> terms;
  private interface Query{boolean test(Store.Event event,String time,java.util.function.Supplier<String> hay);}
- WidgetFilters(String q,String s,String c,String m,String lo,String hi,String f,String t,int st){
-  query=q;station=s;country=c;mode=m;min=lo;max=hi;from=f;to=t;status=st;
+ WidgetFilters(String queryValue,String stationValue,String countryValue,String modeValue,String minValue,String maxValue,String fromValue,String toValue,int statusValue){
+  query=queryValue;station=stationValue;country=countryValue;mode=modeValue;min=minValue;max=maxValue;from=fromValue;to=toValue;status=statusValue;
   terms=new ArrayList<>();
   for(String raw:MainActivity.normalize(query).split(",")){
    String q=raw.trim();if(q.isEmpty())continue;Matcher fr=MainActivity.FREQ_RANGE.matcher(q),hr=MainActivity.TIME_RANGE.matcher(q);
