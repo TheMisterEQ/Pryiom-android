@@ -26,6 +26,9 @@ final class ScheduleWindow {
   if(started(start,now))return 0;
   Duration d=Duration.between(now,start);return d.getSeconds()+(d.getNano()>0?1:0);
  }
+ static String secondCountdown(Instant start,Instant now){
+  long s=secondsUntil(start,now);return pad(s/3600)+":"+pad((s/60)%60)+":"+pad(s%60);
+ }
  /** Round up so an upcoming event never shows zero minutes before it starts. */
  static String minuteCountdown(Instant start,Instant now){
   long minutes=(secondsUntil(start,now)+59)/60;
