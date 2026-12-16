@@ -32,7 +32,8 @@ public class MainActivity extends Activity {
  static final int FUTURE=0,COMPLETED=1,ARCHIVE=2;
  int selectedTab=FUTURE;
  ArchiveStore archiveStore;
- static final int PICK_IMPORT=301,PICK_EXPORT=302;
+ static final int PICK_IMPORT=301,PICK_EXPORT=302,PICK_EXPORT_SELECTED=303;
+ long[] pendingExportIds;
  static final java.util.concurrent.atomic.AtomicBoolean backupBusy=new java.util.concurrent.atomic.AtomicBoolean();
  static final java.util.concurrent.atomic.AtomicLong backupRevision=new java.util.concurrent.atomic.AtomicLong();
  long seenBackupRevision=-1;
@@ -105,6 +106,7 @@ public class MainActivity extends Activity {
  void icon(TextView v,int id,int color,int size){Drawable d=getDrawable(id).mutate();d.setTint(color);d.setBounds(0,0,dp(size),dp(size));v.setCompoundDrawables(d,null,null,null);}
  public void onCreate(Bundle b){
   super.onCreate(b);
+  if(b!=null)pendingExportIds=b.getLongArray("pending_export_ids");
   if(b!=null)selectedTab=Math.max(FUTURE,Math.min(ARCHIVE,b.getInt("selected_tab",FUTURE)));if(getIntent().getBooleanExtra("widget_open",false))selectedTab=FUTURE;
   tableTime=new TableTime(Store.prefs(this).getBoolean(TABLE_LOCAL_PREF,false),ZoneId.systemDefault());
   countries=StationInfo.verified();countries.putAll(StationInfo.cached(this));setCalendar(Store.events(this));
@@ -147,28 +149,39 @@ public class MainActivity extends Activity {
   super.onConfigurationChanged(configuration);if(pager!=null)pager.finishMotion();buildUi();
  }
  @Override public void onBackPressed(){Page page=pages[selectedTab];if(page!=null&&page.selection.active){page.cancelSelection();return;}super.onBackPressed();}
- void pickArchiveFile(boolean export){
-  if(backupBusy.get())return;hideKeyboard();
+ void pickArchiveFile(boolean export){pickArchiveFile(export,null);}
+ void exportSelected(List<ArchiveEntry> entries){
+  if(entries.isEmpty()||!archiveAvailable())return;
+  long[] ids=new long[entries.size()];for(int i=0;i<ids.length;i++)ids[i]=entries.get(i).id;
+  pickArchiveFile(true,ids);
+ }
+ void pickArchiveFile(boolean export,long[] ids){
+  if(backupBusy.get())return;hideKeyboard();pendingExportIds=ids;
   Intent i=new Intent(export?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT);
   i.addCategory(Intent.CATEGORY_OPENABLE);
   i.setType(export?"application/octet-stream":"*/*");
-  if(export)i.putExtra(Intent.EXTRA_TITLE,"Priyom-archive-"+LocalDate.now(ZoneOffset.UTC)+".priyom");
-  try{startActivityForResult(i,export?PICK_EXPORT:PICK_IMPORT);}
-  catch(ActivityNotFoundException ex){Toast.makeText(this,t("backup_picker_error"),Toast.LENGTH_LONG).show();}
+  if(export)i.putExtra(Intent.EXTRA_TITLE,"Priyom-"+(ids==null?"archive":"selected-"+ids.length)+"-"+LocalDate.now(ZoneOffset.UTC)+".priyom");
+  try{startActivityForResult(i,ids!=null?PICK_EXPORT_SELECTED:export?PICK_EXPORT:PICK_IMPORT);}
+  catch(ActivityNotFoundException ex){pendingExportIds=null;Toast.makeText(this,t("backup_picker_error"),Toast.LENGTH_LONG).show();}
  }
- @Override protected void onSaveInstanceState(Bundle out){out.putInt("selected_tab",selectedTab);super.onSaveInstanceState(out);}
+ @Override protected void onSaveInstanceState(Bundle out){out.putInt("selected_tab",selectedTab);if(pendingExportIds!=null)out.putLongArray("pending_export_ids",pendingExportIds);super.onSaveInstanceState(out);}
  @Override protected void onActivityResult(int request,int result,Intent data){
   super.onActivityResult(request,result,data);
-  if((request!=PICK_IMPORT&&request!=PICK_EXPORT)||result!=RESULT_OK||data==null||data.getData()==null)return;
-  if(!backupBusy.compareAndSet(false,true))return;
-  final Uri uri=data.getData();final boolean exporting=request==PICK_EXPORT;final Context app=getApplicationContext();
+  if(request!=PICK_IMPORT&&request!=PICK_EXPORT&&request!=PICK_EXPORT_SELECTED)return;
+  final long[] ids=request==PICK_EXPORT_SELECTED?pendingExportIds:null;pendingExportIds=null;
+  if(result!=RESULT_OK||data==null||data.getData()==null)return;
+  // Never fall back to a full export if the selected record IDs were lost.
+  if(request==PICK_EXPORT_SELECTED&&(ids==null||ids.length==0)){Toast.makeText(this,t("backup_export_error"),Toast.LENGTH_LONG).show();return;}
+  if(!backupBusy.compareAndSet(false,true)){Toast.makeText(this,t("backup_working"),Toast.LENGTH_SHORT).show();return;}
+  final Uri uri=data.getData();final boolean exporting=request!=PICK_IMPORT;final Context app=getApplicationContext();
   updateBackupState();Toast.makeText(this,t("backup_working"),Toast.LENGTH_SHORT).show();
   new Thread(()->{
    int count=0,skipped=0;boolean ok=false;
-   ArchiveStore local=new ArchiveStore(app);
+   ArchiveStore local=null;
    try{
+    local=new ArchiveStore(app);
     if(exporting){
-     List<ArchiveEntry> entries=local.load();
+     List<ArchiveEntry> entries=ids==null?local.load():local.loadSelected(ids);
      try(OutputStream out=app.getContentResolver().openOutputStream(uri,"wt")){
       if(out==null)throw new IOException("No output stream");ArchiveBackup.write(out,entries);
      }
@@ -182,7 +195,7 @@ public class MainActivity extends Activity {
     }
     ok=true;
    }catch(Exception ex){android.util.Log.w("PriyomArchive","Archive backup operation failed",ex);}
-   finally{try{local.close();}finally{backupBusy.set(false);}}
+   finally{try{if(local!=null)local.close();}finally{backupBusy.set(false);}}
    final int added=count,duplicates=skipped;final boolean success=ok;
    runOnUiThread(()->{
     if(destroyed)return;updateBackupState();
@@ -761,11 +774,13 @@ public class MainActivity extends Activity {
   if(e==null)return;LinearLayout panel=vertical();panel.setPadding(dp(18),dp(5),dp(18),dp(10));ScrollView scroll=new ScrollView(this);scroll.addView(panel);
   panel.addView(label(archiveMeta(e.event,e.country)));panel.addView(label(t("target")+": "+(e.target.isEmpty()?"—":e.target)));panel.addView(label(t("group_count")+": "+(e.gc.isEmpty()?"—":e.gc)));
   panel.addView(label(t("message")));TextView body=label(e.message.isEmpty()?"—":e.message);body.setTypeface(Typeface.MONOSPACE);body.setTextIsSelectable(true);body.setPadding(dp(10),dp(10),dp(10),dp(10));body.setBackground(surface(BG,EDGE,7));panel.addView(body);
-  LinearLayout content=vertical();int maxHeight=getResources().getDisplayMetrics().heightPixels*55/100;
+  LinearLayout content=vertical();int maxHeight=getResources().getDisplayMetrics().heightPixels*(compact()?30:48)/100;
   scroll.setFillViewport(false);content.addView(scroll,new LinearLayout.LayoutParams(-1,Math.min(maxHeight,dp(360))));
   LinearLayout actions=horizontal();content.addView(actions,new LinearLayout.LayoutParams(-1,-2));AlertDialog dialog=new AlertDialog.Builder(this).setTitle(e.event.station+" • "+Store.frequency(e.event)).setView(content).create();
-  String[] names={"delete","copy","archive_edit","close"};Runnable[] handlers={()->{dialog.dismiss();confirmArchiveDelete(null,Collections.singletonList(e));},()->copyArchiveEntries(Collections.singletonList(e)),()->{dialog.dismiss();archiveEditor(e.event,e);},dialog::dismiss};
-  for(int i=0;i<names.length;i++){final Runnable handler=handlers[i];TextView b=label(t(names[i]).toUpperCase(Lang.locale(this)));b.setTextColor(CYAN);b.setGravity(Gravity.CENTER);fit(b,14,9);b.setOnClickListener(v->handler.run());b.setFocusable(true);weight(actions,b,1,dp(48));}dialog.show();
+  String[] names={"backup_export","copy","archive_edit","close"};Runnable[] handlers={()->{dialog.dismiss();exportSelected(Collections.singletonList(e));},()->copyArchiveEntries(Collections.singletonList(e)),()->{dialog.dismiss();archiveEditor(e.event,e);},dialog::dismiss};
+  for(int i=0;i<names.length;i++){final Runnable handler=handlers[i];TextView b=label(t(names[i]).toUpperCase(Lang.locale(this)));b.setTextColor(CYAN);b.setGravity(Gravity.CENTER);fit(b,14,9);b.setOnClickListener(v->handler.run());b.setFocusable(true);weight(actions,b,1,dp(48));}
+  TextView delete=control(t("delete").toUpperCase(Lang.locale(this)),()->{dialog.dismiss();confirmArchiveDelete(null,Collections.singletonList(e));});delete.setTextColor(0xffff6666);delete.setBackground(surface(PANEL,0xffff5555,7));delete.setFocusable(true);fit(delete,14,9);
+  LinearLayout.LayoutParams deleteParams=new LinearLayout.LayoutParams(-1,dp(44));deleteParams.setMargins(dp(14),dp(3),dp(14),dp(12));content.addView(delete,deleteParams);dialog.show();
  }
  void copyEvents(List<Store.Event> entries,boolean archive){
   if(archive){List<ArchiveEntry> records=new ArrayList<>();for(Store.Event e:entries){ArchiveEntry a=archiveEntries.get(e);if(a!=null)records.add(a);}copyArchiveEntries(records);return;}
@@ -785,8 +800,9 @@ public class MainActivity extends Activity {
   void manageArchive(Page page,List<Store.Event> selected){
    if(!archiveAvailable())return;List<ArchiveEntry> entries=new ArrayList<>();for(Store.Event e:selected){ArchiveEntry a=archiveEntries.get(e);if(a!=null)entries.add(a);}
    if(entries.isEmpty())return;
-   new AlertDialog.Builder(this).setTitle(t("manage_selected")+" ("+entries.size()+")").setItems(new String[]{t("archive_edit"),t("delete")},(d,w)->{
+   new AlertDialog.Builder(this).setTitle(t("manage_selected")+" ("+entries.size()+")").setItems(new String[]{t("archive_edit"),t("backup_export_selected"),t("delete")},(d,w)->{
     if(w==0){List<Store.Event> records=new ArrayList<>();for(ArchiveEntry a:entries)records.add(a.event);new BatchArchiveDialog(page,records,entries).show();}
+    else if(w==1)exportSelected(entries);
     else confirmArchiveDelete(page,entries);
    }).setNegativeButton(t("cancel"),null).show();
   }
