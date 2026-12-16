@@ -4,9 +4,9 @@ Independent Android companion for radio listeners following numbers-station tran
 
 [Download latest APK](https://github.com/TheMisterEQ/Pryiom-android/releases/latest) · [All releases](https://github.com/TheMisterEQ/Pryiom-android/releases) · [Build status](https://github.com/TheMisterEQ/Pryiom-android/actions)
 
-## Experimental widget seconds (LAB6, separate APK)
+## Experimental widget seconds (LAB7, separate APK)
 
-LAB6 restores the uninterrupted vertical list. Native mode groups 24 ordinary rows inside each collection item; only the outer block is recycled, and its children are recreated on binding. The legacy remote service loads blocks individually to avoid a whole-calendar Binder transaction. All upcoming entries remain available, with no page controls, row-count cap or per-second service. Tap Start-in for the flat minute fallback. Native ticking through list attachment, long-item scrolling, nested link dispatch and battery use still require launcher testing. Stable 1.8.4 remains untouched.
+LAB7 replaces ListView with a single-column GridView, preserving the uninterrupted vertical schedule, all upcoming entries and native Chronometers. Each transmission is a separate grid item, with scrolling and animation caches disabled. No foreground service or per-second app updates. Tap Start-in to switch between native seconds and minutes. Launcher compatibility remains experimental. Stable 1.8.4 remains untouched.
 
 ## Features
 
