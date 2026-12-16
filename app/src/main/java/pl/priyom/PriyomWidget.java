@@ -10,14 +10,14 @@ import android.util.Log;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.time.*;
-/** LAB2: direct collection transport, host-native timers, no foreground service. */
+/** LAB4: isolated native timers, no foreground service. */
 public class PriyomWidget extends AppWidgetProvider {
  static final String BELL="pl.priyom.widget.BELL",TIME="pl.priyom.widget.TIME",REFRESH="pl.priyom.widget.REFRESH",TRANSITION="pl.priyom.widget.TRANSITION";
  static final int JOB=1801;
  static final String LIVE="pl.priyom.widget.LIVE";
  static final String SECONDS_PREF="lab_native_seconds";
  static final int MAX_COLLECTION_BYTES=800*1024;
- static final String MODE_PREF="lab3_native_seconds";
+ static final String MODE_PREF="lab4_native_seconds";
  static volatile String lastResult="";
  static boolean wantsSeconds(Context c){return Build.VERSION.SDK_INT>=31&&Store.prefs(c).getBoolean(MODE_PREF,true);}
  // All updates run on the calling app thread as before; no periodic worker.
@@ -37,14 +37,14 @@ public class PriyomWidget extends AppWidgetProvider {
   RemoteViews.RemoteCollectionItems collection=null;
   if(Build.VERSION.SDK_INT>=31&&nativeWanted){
    try{collection=WidgetRows.directCollection(c,Integer.MAX_VALUE);}
-   catch(RuntimeException ex){Log.w("PriyomLAB2","Direct collection creation failed",ex);}
+   catch(RuntimeException ex){Log.w("PriyomLAB4","Direct collection creation failed",ex);}
   }
   for(int id:ids)if(!update(c,manager,id,collection))minuteFallback=true;
   schedule(c,true,minuteFallback);
  }
  static void refreshRows(Context c){updateAll(c);}
  private static boolean update(Context c,AppWidgetManager manager,int id,RemoteViews.RemoteCollectionItems collection){
-  RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.priyom_widget);
+  RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.lab4_widget);
   boolean local=Store.prefs(c).getBoolean(MainActivity.TABLE_LOCAL_PREF,false),bell=Store.globalEnabled(c);
   v.setInt(R.id.widget_root,"setBackgroundResource",background(Store.prefs(c).getInt(opacityKey(id),4)));
   v.setImageViewResource(R.id.widget_bell,bell?R.drawable.ic_bell_filled:R.drawable.ic_bell_off);
@@ -70,9 +70,9 @@ public class PriyomWidget extends AppWidgetProvider {
    try{
     RemoteViews direct=v.clone();direct.setRemoteAdapter(R.id.widget_list,collection);
     int bytes=directSize(direct);
-    if(bytes<=MAX_COLLECTION_BYTES){manager.updateAppWidget(id,direct);lastResult="Native • "+collection.getItemCount()+" rows • "+(bytes/1024)+" KiB";return true;}
+    if(bytes<=MAX_COLLECTION_BYTES){manager.updateAppWidget(id,direct);lastResult="LAB4 native isolated • "+collection.getItemCount()+" rows • "+(bytes/1024)+" KiB";return true;}
     lastResult="Full list: "+(bytes/1024)+" KiB";
-   }catch(RuntimeException ex){lastResult=ex.getClass().getSimpleName();Log.w("PriyomLAB3","Full direct adapter failed",ex);}
+   }catch(RuntimeException ex){lastResult=ex.getClass().getSimpleName();Log.w("PriyomLAB4","Full direct adapter failed",ex);}
    // Isolate collection-size failures without silently hiding the experimental limit.
    // The full calendar remains available in the app and minute mode.
    for(int limit:new int[]{48,16}){
@@ -84,9 +84,9 @@ public class PriyomWidget extends AppWidgetProvider {
      int bytes=directSize(direct);
      if(bytes>MAX_COLLECTION_BYTES)continue;
      manager.updateAppWidget(id,direct);
-     lastResult="Native • "+small.getItemCount()+"/"+collection.getItemCount()+" rows • "+(bytes/1024)+" KiB";
+     lastResult="LAB4 native isolated • "+small.getItemCount()+"/"+collection.getItemCount()+" rows • "+(bytes/1024)+" KiB";
      return true;
-    }catch(RuntimeException ex){lastResult=ex.getClass().getSimpleName();Log.w("PriyomLAB3","Small direct adapter failed",ex);}
+    }catch(RuntimeException ex){lastResult=ex.getClass().getSimpleName();Log.w("PriyomLAB4","Small direct adapter failed",ex);}
    }
   }
   Intent adapter=new Intent(c,WidgetRows.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id).setData(Uri.parse("priyom://widget/rows/"+id));
