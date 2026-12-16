@@ -771,11 +771,19 @@ public class MainActivity extends Activity {
   panel.setFocusableInTouchMode(true);panel.requestFocus();d.show();if(d.getWindow()!=null)d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
  }
  void viewArchive(ArchiveEntry e){
-  if(e==null)return;LinearLayout panel=vertical();panel.setPadding(dp(18),dp(5),dp(18),dp(10));ScrollView scroll=new ScrollView(this);scroll.addView(panel);
+  if(e==null)return;LinearLayout panel=vertical();panel.setPadding(dp(18),dp(5),dp(18),dp(10));
+  // Wrap short messages to their natural height; cap only long content.
+  ScrollView scroll=new ScrollView(this){
+   @Override protected void onMeasure(int widthSpec,int heightSpec){
+    int limit=Math.min(dp(360),getResources().getDisplayMetrics().heightPixels*(compact()?30:48)/100);
+    if(View.MeasureSpec.getMode(heightSpec)!=View.MeasureSpec.UNSPECIFIED)limit=Math.min(limit,View.MeasureSpec.getSize(heightSpec));
+    super.onMeasure(widthSpec,View.MeasureSpec.makeMeasureSpec(Math.max(0,limit),View.MeasureSpec.AT_MOST));
+   }
+  };scroll.addView(panel,new ScrollView.LayoutParams(-1,-2));
   panel.addView(label(archiveMeta(e.event,e.country)));panel.addView(label(t("target")+": "+(e.target.isEmpty()?"—":e.target)));panel.addView(label(t("group_count")+": "+(e.gc.isEmpty()?"—":e.gc)));
   panel.addView(label(t("message")));TextView body=label(e.message.isEmpty()?"—":e.message);body.setTypeface(Typeface.MONOSPACE);body.setTextIsSelectable(true);body.setPadding(dp(10),dp(10),dp(10),dp(10));body.setBackground(surface(BG,EDGE,7));panel.addView(body);
-  LinearLayout content=vertical();int maxHeight=getResources().getDisplayMetrics().heightPixels*(compact()?30:48)/100;
-  scroll.setFillViewport(false);content.addView(scroll,new LinearLayout.LayoutParams(-1,Math.min(maxHeight,dp(360))));
+  LinearLayout content=vertical();
+  scroll.setFillViewport(false);content.addView(scroll,new LinearLayout.LayoutParams(-1,-2));
   LinearLayout actions=horizontal();content.addView(actions,new LinearLayout.LayoutParams(-1,-2));AlertDialog dialog=new AlertDialog.Builder(this).setTitle(e.event.station+" • "+Store.frequency(e.event)).setView(content).create();
   String[] names={"backup_export","copy","archive_edit","close"};Runnable[] handlers={()->{dialog.dismiss();exportSelected(Collections.singletonList(e));},()->copyArchiveEntries(Collections.singletonList(e)),()->{dialog.dismiss();archiveEditor(e.event,e);},dialog::dismiss};
   for(int i=0;i<names.length;i++){final Runnable handler=handlers[i];TextView b=label(t(names[i]).toUpperCase(Lang.locale(this)));b.setTextColor(CYAN);b.setGravity(Gravity.CENTER);fit(b,14,9);b.setOnClickListener(v->handler.run());b.setFocusable(true);weight(actions,b,1,dp(48));}
