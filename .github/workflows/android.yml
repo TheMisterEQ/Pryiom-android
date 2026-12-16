@@ -126,26 +126,6 @@ jobs:
           java -cp "/tmp/priyom-tests:$classes:$sdk/platforms/android-35/android.jar" pl.priyom.ScheduleWindowTest
           javac -encoding UTF-8 -cp "$classes:$sdk/platforms/android-35/android.jar" -d /tmp/priyom-tests app/src/test/java/pl/priyom/PagerMotionTest.java
           java -cp "/tmp/priyom-tests:$classes:$sdk/platforms/android-35/android.jar" pl.priyom.PagerMotionTest
-      - name: Sign APK with persistent Priyom key
-        env:
-          PRIYOM_KEYSTORE_B64: ${{ secrets.PRIYOM_KEYSTORE_B64 }}
-          PRIYOM_KEYSTORE_PASSWORD: ${{ secrets.PRIYOM_KEYSTORE_PASSWORD }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -z "$PRIYOM_KEYSTORE_B64" ] || [ -z "$PRIYOM_KEYSTORE_PASSWORD" ]; then
-            echo "::error::Persistent signing key is not configured. Set PRIYOM_KEYSTORE_B64 and PRIYOM_KEYSTORE_PASSWORD in repository Actions secrets. No incompatible debug APK will be published."
-            exit 1
-          fi
-          umask 077
-          ks=$(mktemp)
-          trap 'rm -f "$ks"' EXIT
-          printf '%s' "$PRIYOM_KEYSTORE_B64" | base64 --decode > "$ks"
-          apk=app/build/outputs/apk/debug/app-debug.apk
-          tools="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/build-tools/35.0.0"
-          "$tools/apksigner" sign --ks "$ks" --ks-type PKCS12 --ks-key-alias priyom --ks-pass env:PRIYOM_KEYSTORE_PASSWORD --key-pass env:PRIYOM_KEYSTORE_PASSWORD --out "$apk.signed" "$apk"
-          mv "$apk.signed" "$apk"
-          "$tools/apksigner" verify --print-certs "$apk"
       - name: Verify APK and prepare release assets
         id: apk
         shell: bash
