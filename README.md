@@ -4,6 +4,10 @@ Independent Android companion for radio listeners following numbers-station tran
 
 [Download latest APK](https://github.com/TheMisterEQ/Pryiom-android/releases/latest) · [All releases](https://github.com/TheMisterEQ/Pryiom-android/releases) · [Build status](https://github.com/TheMisterEQ/Pryiom-android/actions)
 
+## Experimental widget seconds (LAB, separate APK)
+
+This branch uses package pl.priyom.lab and is installed next to stable Priyom 1.8.4, with independent storage. Add the Priyom LAB widget and tap the Start-in column header to start or stop live updates. Ordinary text labels are recomputed once per second by a user-started foreground service, on a serialized worker, with no network polling or wake locks. A notification provides a Stop action. Updates pause with the screen locked or off; removing the last widget stops the service. Minute mode is the default and returns when the service stops. Android/launcher throttling, scroll behavior and battery cost require physical testing. Stable releases are untouched.
+
 ## Features
 
 - Three tabs: Upcoming, Completed and Archive. Tap a tab or drag horizontally for an animated, finger-following page transition. Short cancelled drags return to the original page. The header stays fixed; each page keeps its own search, filters and scroll position.
