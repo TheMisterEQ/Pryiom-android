@@ -7,8 +7,20 @@ public class StationInfoTest {
  static void assertFalse(boolean condition){assertFalse("",condition);}
  static void assertFalse(String msg,boolean condition){if(condition)throw new AssertionError(msg);}
  public static void main(String[] args)throws Exception{
-  StationInfoTest test=new StationInfoTest();test.reviewedCatalogue();test.mergedRowsAndVariants();test.variantCatalogueFixture();test.liveCatalogueAudit();
+  StationInfoTest test=new StationInfoTest();test.reviewedCatalogue();test.mergedRowsAndVariants();test.variantCatalogueFixture();test.webSdrModes();test.liveCatalogueAudit();
   System.out.println("QTH regression tests passed.");
+ }
+ public void webSdrModes(){
+  java.time.Instant time=java.time.Instant.parse("2026-12-16T12:00:00Z");
+  String prefix="http://websdr.ewi.utwente.nl:8901/?tune=";
+  for(String mode:Arrays.asList("USB","LSB","CW","AM","FM"," usb ")){
+   String expected=mode.trim().toLowerCase(Locale.ROOT);
+   assertEquals(prefix+"9178"+expected,StationInfo.webSdr(new Store.Event("id","F06A",9178,mode,"",time)));
+  }
+  for(String mode:Arrays.asList("RTTY","FSK","PSK","USB/AM","NFM","DIGITAL","",null)){
+   assertEquals(prefix+"9178.5usb",StationInfo.webSdr(new Store.Event("id","F06A",9178.5,mode,"",time)));
+  }
+  assertEquals(null,StationInfo.webSdr(new Store.Event("id","F06A",0,"RTTY","",time)));
  }
  public void reviewedCatalogue(){
   Map<String,String> m=StationInfo.verified();
