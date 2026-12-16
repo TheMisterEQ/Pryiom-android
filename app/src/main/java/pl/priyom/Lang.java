@@ -96,6 +96,11 @@ WORDS.put("refresh",new String[]{"Odśwież","Refresh","Обновить","Aktua
 WORDS.put("search",new String[]{"Szukaj: stacja, kHz, tryb, UTC, QTH…","Search: station, kHz, mode, UTC, QTH…","Поиск: станция, кГц, режим, UTC, QTH…","Suche: Station, kHz, Modus, UTC, QTH…","Buscar: estación, kHz, modo, UTC, QTH…","Пошук: станція, кГц, режим, UTC, QTH…"});
 WORDS.put("station",new String[]{"Stacja","Station","Станция","Station","Estación","Станція"});
 WORDS.put("mode",new String[]{"Tryb","Mode","Режим","Modus","Modo","Режим"});
+WORDS.put("live_start",new String[]{"Włącz sekundowe odliczanie","Enable live seconds","Включить секунды","Sekunden aktivieren","Activar segundos","Увімкнути секунди"});
+WORDS.put("live_stop",new String[]{"Wyłącz sekundowe odliczanie","Disable live seconds","Выключить секунды","Sekunden deaktivieren","Desactivar segundos","Вимкнути секунди"});
+WORDS.put("live_title",new String[]{"Odliczanie widgetu na żywo","Live widget countdown","Обратный отсчёт виджета","Live-Widget-Countdown","Cuenta atrás en directo","Зворотний відлік віджета"});
+WORDS.put("live_info",new String[]{"Aktualizacja co sekundę przy odblokowanym ekranie","Updates every second while the screen is unlocked","Обновление каждую секунду при разблокированном экране","Sekundenaktualisierung bei entsperrtem Bildschirm","Actualiza cada segundo con la pantalla desbloqueada","Оновлення щосекунди при розблокованому екрані"});
+WORDS.put("live_failed",new String[]{"Nie można uruchomić sekundowego odliczania","Unable to start live seconds","Не удалось включить секунды","Sekunden konnten nicht gestartet werden","No se pudieron activar los segundos","Не вдалося увімкнути секунди"});
 WORDS.put("countdown",new String[]{"Start za","Starts in","Старт через","Start in","Inicio en","Початок через"});
 WORDS.put("loading",new String[]{"Pobieranie…","Loading…","Загрузка…","Laden…","Cargando…","Завантаження…"});
 WORDS.put("error",new String[]{"Błąd pobierania","Download failed","Ошибка загрузки","Download fehlgeschlagen","Error de descarga","Помилка завантаження"});
