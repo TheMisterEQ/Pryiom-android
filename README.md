@@ -4,9 +4,9 @@ Independent Android companion for radio listeners following numbers-station tran
 
 [Download latest APK](https://github.com/TheMisterEQ/Pryiom-android/releases/latest) · [All releases](https://github.com/TheMisterEQ/Pryiom-android/releases) · [Build status](https://github.com/TheMisterEQ/Pryiom-android/actions)
 
-## Experimental widget seconds (LAB3, separate APK)
+## Experimental widget seconds (LAB4, separate APK)
 
-LAB3 retains native Chronometer and the Android 12+ direct collection adapter. Removes redundant per-cell click actions to reduce the parcel size. Native seconds start enabled on upgrade. Header Start-in * means a limited native test (first 48 or 16 rows only); Start-in ! means native transport failed and full minute mode is active. Tap Start-in to switch modes; a toast shows the actual transport result, row count and measured size or exception. Full calendar remains available in the app and minute mode. No foreground service or per-second app updates. Stable 1.8.4 is untouched.
+LAB4 uses the native Chronometer and direct collection adapter. 256 layout aliases separate recycler pools and each row snapshot has a unique root ID to force inflation rather than reapplying unrelated views. Timers are stopped, hidden, assigned format before base, then shown and started. Native rounding matches the app. A new widget root layout identity forces recreation of the old one-type adapter. Native seconds start enabled on upgrade. Header Start-in * indicates a limited 48/16-row test; ! indicates full minute fallback. No foreground service or per-second app updates. System visibility callbacks are still outside app control, so actual One UI ticking and scrolling require device testing. Stable 1.8.4 remains untouched.
 
 ## Features
 
