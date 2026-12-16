@@ -25,6 +25,12 @@ Independent Android companion for radio listeners following numbers-station tran
 - UTC and local clocks; country flags with localized names; six languages (English, Polish, German, Spanish, Russian and Ukrainian).
 - Dark navy/cyan interface, recycled rows, stable row IDs, debounced search and cached calendar metadata. Only visible-page timers update every second; pages and their adapters are retained during navigation. Download failures use transient Toast notifications.
 
+## Version 1.8.3
+
+- Widget table countdowns use HH:mm, rounded up to the next minute, refreshed at minute boundaries and emission transitions. Header clocks and in-app timers retain seconds. Android may defer widget alarms; exact real-time behavior is not guaranteed.
+- Export a single archived record or the selected records from Manage as a normal importable .priyom backup. Full archive export is unchanged; selected exports query only the requested IDs and do not modify records.
+- Archive details place Export, Copy, Edit and Close in the first action row, and Delete in its own red-outlined row with the existing confirmation.
+
 ## Version 1.8.2
 
 - Countdown and elapsed-time cells no longer open the emission description when tapped in the app; long-press and multi-selection remain available.

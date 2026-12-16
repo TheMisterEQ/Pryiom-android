@@ -8,7 +8,7 @@ import android.os.Build;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.time.*;
-/** No polling loop: host clocks tick locally; one non-wakeup alarm covers the next table boundary. */
+/** Host clocks tick locally; one non-wakeup alarm refreshes minute labels and emission transitions. */
 public class PriyomWidget extends AppWidgetProvider {
  static final String BELL="pl.priyom.widget.BELL",TIME="pl.priyom.widget.TIME",REFRESH="pl.priyom.widget.REFRESH",TRANSITION="pl.priyom.widget.TRANSITION";
  static final int JOB=1801;
@@ -57,9 +57,8 @@ public class PriyomWidget extends AppWidgetProvider {
   for(Store.Event e:Store.events(c)){
    Instant transition=ScheduleWindow.nextTransition(e.time,ScheduleWindow.displayEnd(e.time),now,false);
    if(transition.isBefore(next))next=transition;
-   if(e.time.isAfter(now)){
-    // DateUtils drops the hour below one hour and the leading zero below ten.
-    for(long seconds:new long[]{3599,35999}){Instant boundary=e.time.minusSeconds(seconds);if(boundary.isAfter(now)&&boundary.isBefore(next))next=boundary;}
+   if(ScheduleWindow.upcoming(e.time,ScheduleWindow.displayEnd(e.time),now)){
+    Instant boundary=ScheduleWindow.nextMinuteCountdown(e.time,now);if(boundary.isBefore(next))next=boundary;
    }
   }
   if(next.equals(Instant.MAX))return;

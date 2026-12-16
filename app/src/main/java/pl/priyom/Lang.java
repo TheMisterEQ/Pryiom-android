@@ -50,6 +50,7 @@ WORDS.put("archive_clear_title",new String[]{"Usunąć całe archiwum?","Delete 
 WORDS.put("archive_clear_confirm",new String[]{"Usunięte zostaną wszystkie zapisane emisje. Tej operacji nie można cofnąć. Zalecamy wcześniejszy eksport.","All saved transmissions will be deleted. This cannot be undone. Export a backup first.","Все записи будут удалены безвозвратно. Сначала экспортируйте копию.","Alle Einträge werden unwiderruflich gelöscht. Exportiere zuerst eine Sicherung.","Se eliminarán todas las emisiones guardadas. No se puede deshacer. Exporta una copia primero.","Усі записи буде видалено безповоротно. Спочатку експортуйте копію."});
 WORDS.put("archive_cleared",new String[]{"Archiwum usunięte","Archive cleared","Архив очищен","Archiv geleert","Archivo borrado","Архів очищено"});
 WORDS.put("backup_import",new String[]{"Importuj","Import","Импорт","Importieren","Importar","Імпортувати"});
+WORDS.put("backup_export_selected",new String[]{"Eksportuj wybrane","Export selected","Экспортировать выбранные","Auswahl exportieren","Exportar selección","Експортувати вибране"});
 WORDS.put("backup_export",new String[]{"Eksportuj","Export","Экспорт","Exportieren","Exportar","Експортувати"});
 WORDS.put("backup_working",new String[]{"Przetwarzanie archiwum…","Processing archive…","Обработка архива…","Archiv wird verarbeitet…","Procesando archivo…","Обробка архіву…"});
 WORDS.put("backup_imported",new String[]{"Zaimportowano","Imported","Импортировано","Importiert","Importadas","Імпортовано"});

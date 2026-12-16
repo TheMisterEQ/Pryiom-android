@@ -26,6 +26,25 @@ final class ArchiveStore extends SQLiteOpenHelper {
   }
   return entries;
  }
+ /** Export only the explicitly selected IDs, in bounded SQL batches. */
+ List<ArchiveEntry> loadSelected(long[] ids){
+  List<ArchiveEntry> entries=new ArrayList<>(ids.length);Set<Long> unique=new HashSet<>();
+  for(long id:ids)if(id>0)unique.add(id);if(unique.size()!=ids.length||ids.length==0)throw new IllegalArgumentException("Invalid selected archive IDs");
+  SQLiteDatabase db=getReadableDatabase();db.beginTransactionNonExclusive();
+  try{
+   for(int offset=0;offset<ids.length;offset+=500){
+    int size=Math.min(500,ids.length-offset);String[] args=new String[size];StringBuilder where=new StringBuilder("_id IN (");
+    for(int i=0;i<size;i++){if(i>0)where.append(',');where.append('?');args[i]=Long.toString(ids[offset+i]);}where.append(')');
+    try(Cursor c=db.query(TABLE,COLUMNS,where.toString(),args,null,null,null)){
+     while(c.moveToNext())entries.add(ArchiveEntry.restored(c.getLong(0),c.getString(1),c.getString(2),c.getDouble(3),c.getString(4),c.getString(5),c.getLong(6),c.getString(7),c.getString(8),c.getString(9),c.getString(10),c.getInt(11)));
+    }
+   }
+   if(entries.size()!=ids.length)throw new IllegalStateException("Selected archive entry missing");
+   db.setTransactionSuccessful();
+  }finally{db.endTransaction();}
+  entries.sort(java.util.Comparator.comparing((ArchiveEntry e)->e.event.time).reversed().thenComparing(java.util.Comparator.comparingLong((ArchiveEntry e)->e.id).reversed()));
+  return entries;
+ }
  long insert(ArchiveEntry e){
   ContentValues v=new ContentValues();v.put("event_id",e.event.id);v.put("station",e.event.station);v.put("khz",e.event.khz);v.put("mode",e.event.mode);v.put("description",e.event.desc);v.put("utc_ms",e.event.time.toEpochMilli());v.put("country",e.country);v.put("target",e.target);v.put("gc",e.gc);v.put("message",e.message);v.put("group_mode",e.groupMode);
   return getWritableDatabase().insertOrThrow(TABLE,null,v);
