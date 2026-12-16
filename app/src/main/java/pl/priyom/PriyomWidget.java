@@ -8,12 +8,12 @@ import android.os.Build;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.time.*;
-/** LAB6: one scrollable list containing blocks of ordinary native timer rows. */
+/** LAB7: single-column GridView with native timers and minute fallback. */
 public class PriyomWidget extends AppWidgetProvider {
  static final String BELL="pl.priyom.widget.BELL",TIME="pl.priyom.widget.TIME",REFRESH="pl.priyom.widget.REFRESH",TRANSITION="pl.priyom.widget.TRANSITION";
  static final int JOB=1801;
  static final String LIVE="pl.priyom.widget.LIVE";
- static final String MODE_PREF="lab6_native_seconds";
+ static final String MODE_PREF="lab7_native_seconds";
  static boolean wantsSeconds(Context c){return Store.prefs(c).getBoolean(MODE_PREF,true);}
 
  static int[] ids(Context c){return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c,PriyomWidget.class));}
@@ -30,7 +30,7 @@ public class PriyomWidget extends AppWidgetProvider {
  }
  static void refreshRows(Context c){updateAll(c);}
  private static void update(Context c,AppWidgetManager manager,int id,boolean nativeMode){
-  RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.lab6_widget);
+  RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.lab7_widget);
   boolean local=Store.prefs(c).getBoolean(MainActivity.TABLE_LOCAL_PREF,false),bell=Store.globalEnabled(c);
   v.setInt(R.id.widget_root,"setBackgroundResource",background(Store.prefs(c).getInt(opacityKey(id),4)));
   v.setImageViewResource(R.id.widget_bell,bell?R.drawable.ic_bell_filled:R.drawable.ic_bell_off);
@@ -53,7 +53,7 @@ public class PriyomWidget extends AppWidgetProvider {
   int flags=PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=31?PendingIntent.FLAG_MUTABLE:0);
   v.setPendingIntentTemplate(R.id.widget_list,PendingIntent.getActivity(c,id,route,flags));
   v.setViewVisibility(R.id.widget_empty,View.GONE);
-  Intent adapter=new Intent(c,WidgetRows.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id).putExtra("native_blocks",nativeMode).setData(Uri.parse("priyom://widget/lab6/"+id+"/"+nativeMode));
+  Intent adapter=new Intent(c,WidgetRows.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id).putExtra("native_timers",nativeMode).setData(Uri.parse("priyom://widget/lab7/"+id+"/"+nativeMode));
   v.setRemoteAdapter(R.id.widget_list,adapter);manager.updateAppWidget(id,v);
   manager.notifyAppWidgetViewDataChanged(id,R.id.widget_list);
  }
