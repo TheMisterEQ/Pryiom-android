@@ -605,7 +605,9 @@ public class MainActivity extends Activity {
    String frequencyUrl=StationInfo.webSdr(e),scheduleUrl=StationInfo.stationUrl(e.station,true);
    setLink(frequency,frequencyUrl);setLink(mode,frequencyUrl);setLink(time,scheduleUrl);setLink(date,scheduleUrl);
    View.OnClickListener details=e.desc.isEmpty()?null:v->new AlertDialog.Builder(MainActivity.this).setTitle(e.name).setMessage(e.desc).setPositiveButton("OK",null).show();
-   for(View v:new View[]{outer,line,qth,flag,name,cd}){v.setOnClickListener(details);v.setClickable(details!=null);}
+   for(View v:new View[]{outer,line,qth,flag,name}){v.setOnClickListener(details);v.setClickable(details!=null);}
+   // Timer cells are display-only outside selection mode. Consume the tap so it cannot bubble to the row details handler; retain long-press selection.
+   cd.setOnClickListener(v->{});
    if(completedTab()){cd.setTypeface(Typeface.MONOSPACE,Typeface.NORMAL);cd.setTextColor(MUTED);setTextIfChanged(cd,displayTimer(e,Instant.now()));}
    else{
    cd.setSingleLine(!started);cd.setMaxLines(started?2:1);cd.setHorizontallyScrolling(false);cd.setTypeface(started?Typeface.DEFAULT:Typeface.MONOSPACE,started||enabled?Typeface.BOLD:Typeface.NORMAL);cd.setTextColor(started?Color.WHITE:enabled?CYAN:MUTED);setTextIfChanged(cd,countdown(e,Instant.now()));
