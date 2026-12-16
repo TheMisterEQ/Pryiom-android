@@ -21,8 +21,11 @@ public class PriyomWidget extends AppWidgetProvider {
   AppWidgetManager manager=AppWidgetManager.getInstance(c);int[] ids=ids(c);
   if(ids.length==0){schedule(c,false);return;}
   for(int id:ids)update(c,manager,id);
-  manager.notifyAppWidgetViewDataChanged(ids,R.id.widget_list);
-  schedule(c,true);
+  refreshRows(c);
+ }
+ static void refreshRows(Context c){
+  int[] ids=ids(c);if(ids.length>0)AppWidgetManager.getInstance(c).notifyAppWidgetViewDataChanged(ids,R.id.widget_list);
+  schedule(c,ids.length>0);
  }
  private static void update(Context c,AppWidgetManager manager,int id){
   RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.priyom_widget);
@@ -78,7 +81,8 @@ public class PriyomWidget extends AppWidgetProvider {
     if(Build.VERSION.SDK_INT>=31)job.setExpedited(true);else job.setOverrideDeadline(0);
     if(jobs.schedule(job.build())!=JobScheduler.RESULT_SUCCESS){JobInfo fallback=new JobInfo.Builder(JOB,new ComponentName(c,WidgetRefreshJob.class)).setOverrideDeadline(0).build();jobs.schedule(fallback);}
    }
-  }else if(TRANSITION.equals(a)||Intent.ACTION_TIME_CHANGED.equals(a)||Intent.ACTION_TIMEZONE_CHANGED.equals(a))updateAll(c);
+  }else if(TRANSITION.equals(a))refreshRows(c);
+  else if(Intent.ACTION_TIME_CHANGED.equals(a)||Intent.ACTION_TIMEZONE_CHANGED.equals(a))updateAll(c);
   else super.onReceive(c,intent);
  }
 }
