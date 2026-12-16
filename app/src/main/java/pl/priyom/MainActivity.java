@@ -292,7 +292,8 @@ public class MainActivity extends Activity {
    if(pager==null||pager.isPageVisible(page.kind))page.updateTimers(now);}
   h.postDelayed(this,1000);
  }};
- final SharedPreferences.OnSharedPreferenceChangeListener sharedListener=(prefs,key)->{if(active&&("calendar_json".equals(key)||"qth_json".equals(key)||"table_local_time".equals(key)||"global_notifications".equals(key)||"last_fetch".equals(key)))syncShared();};
+ final Runnable syncRunnable=()->{if(active&&!destroyed)syncShared();};
+ final SharedPreferences.OnSharedPreferenceChangeListener sharedListener=(prefs,key)->{if(active&&("calendar_json".equals(key)||"qth_json".equals(key)||"table_local_time".equals(key)||"global_notifications".equals(key)||"last_fetch".equals(key))){h.removeCallbacks(syncRunnable);h.post(syncRunnable);}};
  void syncShared(){
   setTableTime(new TableTime(Store.prefs(this).getBoolean(TABLE_LOCAL_PREF,false),ZoneId.systemDefault()));
   updateMasterBell();List<Store.Event> shared=Store.events(this);if(events!=shared)setCalendar(shared);
@@ -300,9 +301,9 @@ public class MainActivity extends Activity {
   renderCalendar();
  }
  protected void onStart(){super.onStart();active=true;Store.prefs(this).registerOnSharedPreferenceChangeListener(sharedListener);syncShared();updateBackupState();h.removeCallbacks(tick);h.post(tick);}
- protected void onStop(){active=false;Store.prefs(this).unregisterOnSharedPreferenceChangeListener(sharedListener);h.removeCallbacks(tick);if(pager!=null)pager.finishMotion();super.onStop();}
+ protected void onStop(){active=false;Store.prefs(this).unregisterOnSharedPreferenceChangeListener(sharedListener);h.removeCallbacks(syncRunnable);h.removeCallbacks(tick);if(pager!=null)pager.finishMotion();super.onStop();}
  protected void onDestroy(){destroyed=true;archiveSearchWorker.shutdownNow();qualityWorker.shutdownNow();h.removeCallbacksAndMessages(null);if(pager!=null)pager.dispose();if(archiveStore!=null)archiveStore.close();super.onDestroy();}
- protected void onResume(){super.onResume();requestNotificationPermissionAtLaunch();Store.schedule(this);showExactAlarmHelp(false);}
+ protected void onResume(){super.onResume();requestNotificationPermissionAtLaunch();Store.schedule(this);PriyomWidget.updateAll(this);showExactAlarmHelp(false);}
  void requestNotificationPermissionAtLaunch(){
   if(Build.VERSION.SDK_INT<33)return;
   if(checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)==android.content.pm.PackageManager.PERMISSION_GRANTED)return;
@@ -770,7 +771,7 @@ public class MainActivity extends Activity {
  }
  String copyMetadata(Store.Event e,String country){return t("station")+": "+e.station+"\nQTH: "+(country.isEmpty()?t("unknown"):Lang.country(country,Lang.locale(this)))+"\n"+t("freq")+": "+(e.khz==0?t("scan"):Store.frequency(e))+"\n"+t("mode")+": "+e.mode;}
  void copyArchiveEntries(List<ArchiveEntry> entries){List<String> blocks=new ArrayList<>();for(ArchiveEntry e:entries)blocks.add(copyMetadata(e.event,e.country)+"\n"+t("target")+": "+e.target+"\nGC: "+e.gc+"\n\n"+e.message);copyBlocks(blocks);}
- void copyBlocks(List<String> blocks){if(blocks.isEmpty())return;android.content.ClipboardManager clipboard=getSystemService(android.content.ClipboardManager.class);if(clipboard==null)return;clipboard.setPrimaryClip(ClipData.newPlainText("Priyom",String.join("\n\n--------------------\n\n",blocks)));if(Build.VERSION.SDK_INT<33)Toast.makeText(this,t("copied"),Toast.LENGTH_SHORT).show();}
+ void copyBlocks(List<String> blocks){if(blocks.isEmpty())return;android.content.ClipboardManager clipboard=getSystemService(android.content.ClipboardManager.class);if(clipboard==null)return;try{clipboard.setPrimaryClip(ClipData.newPlainText("Priyom",String.join("\n\n--------------------\n\n",blocks)));if(Build.VERSION.SDK_INT<33)Toast.makeText(this,t("copied"),Toast.LENGTH_SHORT).show();}catch(RuntimeException ex){Toast.makeText(this,t("copy_error"),Toast.LENGTH_LONG).show();}}
  void confirmArchiveDelete(Page page,List<ArchiveEntry> entries){
    if(entries.isEmpty()||!archiveAvailable())return;
    String message=entries.size()==1?t("archive_confirm")+"\n\n"+archiveMeta(entries.get(0).event,entries.get(0).country):t("archive_batch_confirm")+"\n\n"+t("selected_count")+": "+entries.size();
@@ -798,7 +799,7 @@ public class MainActivity extends Activity {
     StringJoiner joined=new StringJoiner(",");for(int i=0;i<checked.length;i++)if(checked[i])joined.add(Integer.toString(OFFSETS[i]));
     SharedPreferences.Editor edit=Store.prefs(this).edit();Instant now=Instant.now();String value=joined.toString();
     for(Store.Event e:selected)if(ScheduleWindow.upcoming(e.time,e.end,now))edit.putString("event:"+e.key(),value);
-    edit.apply();page.selection.clear();Store.schedule(this);page.render();
+    edit.apply();page.selection.clear();Store.schedule(this);page.render();PriyomWidget.updateAll(this);
    }).show();
  }
  void batchArchive(Page page,List<Store.Event> selected){
@@ -893,7 +894,7 @@ public class MainActivity extends Activity {
      android.content.SharedPreferences.Editor edit=p.edit().putString(key,value.toString());
      if(w==1){for(String k:p.getAll().keySet())if(k.startsWith("event:"+e.station+"|"))edit.remove(k);}
      edit.apply();
-     Store.schedule(this);pages[FUTURE].render();
+     Store.schedule(this);pages[FUTURE].render();PriyomWidget.updateAll(this);
     }).show();
   }).setNegativeButton(t("cancel"),null).show();
  }
