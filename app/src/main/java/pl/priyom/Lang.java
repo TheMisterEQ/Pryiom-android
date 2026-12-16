@@ -35,6 +35,7 @@ WORDS.put("group_missing",new String[]{"Brak pełnych grup","Missing complete gr
 WORDS.put("group_extra",new String[]{"Nadmiar pełnych grup","Extra complete groups","Лишние полные группы","Zusätzliche vollständige Gruppen","Grupos completos sobrantes","Зайві повні групи"});
 WORDS.put("fast_scroll",new String[]{"Szybkie przewijanie","Fast scroll","Быстрая прокрутка","Schnell scrollen","Desplazamiento rápido","Швидке прокручування"});
 WORDS.put("copy",new String[]{"Kopiuj","Copy","Копировать","Kopieren","Copiar","Копіювати"});
+WORDS.put("copy_error",new String[]{"Nie można skopiować danych do schowka","Could not copy to clipboard","Не удалось скопировать в буфер","Kopieren fehlgeschlagen","No se pudo copiar","Не вдалося скопіювати"});
 WORDS.put("copied",new String[]{"Skopiowano do schowka","Copied to clipboard","Скопировано в буфер","In Zwischenablage kopiert","Copiado al portapapeles","Скопійовано в буфер"});
 WORDS.put("notify_action",new String[]{"Powiadom","Notify","Уведомить","Benachrichtigen","Avisar","Сповістити"});
 WORDS.put("archive_action",new String[]{"Archiwizuj","Archive","Архивировать","Archivieren","Archivar","Архівувати"});
