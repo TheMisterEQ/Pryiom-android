@@ -38,6 +38,7 @@ public class WidgetRows extends RemoteViewsService {
    v.setTextViewText(R.id.widget_freq,e.khz==0?Lang.get(c,"scan"):Store.frequency(e).replace(" kHz",""));v.setTextViewText(R.id.widget_mode,e.mode);
    TableTime display=data.time;v.setTextViewText(R.id.widget_event_time,display.time(e.time,false));v.setTextViewText(R.id.widget_event_date,display.date(e.time,false,false));
    long seconds=ScheduleWindow.secondsUntil(e.time,now);
+   v.setTextViewText(R.id.widget_started,Lang.get(c,"on_air_now"));
    v.setViewVisibility(R.id.widget_timer,seconds==0?View.GONE:View.VISIBLE);v.setViewVisibility(R.id.widget_started,seconds==0?View.VISIBLE:View.GONE);
    if(seconds>0){
     long base=SystemClock.elapsedRealtime()+Math.max(0,e.time.toEpochMilli()-System.currentTimeMillis());
