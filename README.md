@@ -28,7 +28,7 @@ Independent Android companion for radio listeners following numbers-station tran
 ## Version 1.8.1
 
 - Compact widget header: clocks closer together and both controls inset from the edges.
-- Active scheduled transmissions display a localized, bold white “On air now” label (Polish: “Aktualnie nadaje”) instead of a dash, in both the app and widget. The green 60-second presentation window is unchanged.
+- Active scheduled transmissions display a localized, two-line, bold white “On air now” label (Polish: “Aktualnie nadaje”) instead of a dash, in both the app and widget. The green 60-second presentation window is unchanged.
 
 ## Version 1.8
 
