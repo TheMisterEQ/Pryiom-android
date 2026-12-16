@@ -26,6 +26,10 @@ final class ScheduleWindow {
   if(started(start,now))return 0;
   Duration d=Duration.between(now,start);return d.getSeconds()+(d.getNano()>0?1:0);
  }
+ /** Chronometer uses MM:SS below an hour, H:MM:SS below ten hours. */
+ static String nativeTimerFormat(long seconds){
+  return seconds<3600?"00:%s":seconds<36000?"0%s":"%s";
+ }
  static String secondCountdown(Instant start,Instant now){
   long s=secondsUntil(start,now);return pad(s/3600)+":"+pad((s/60)%60)+":"+pad(s%60);
  }
