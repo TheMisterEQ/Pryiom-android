@@ -25,6 +25,12 @@ Independent Android companion for radio listeners following numbers-station tran
 - UTC and local clocks; country flags with localized names; six languages (English, Polish, German, Spanish, Russian and Ukrainian).
 - Dark navy/cyan interface, recycled rows, stable row IDs, debounced search and cached calendar metadata. Only visible-page timers update every second; pages and their adapters are retained during navigation. Download failures use transient Toast notifications.
 
+## Version 1.8.2
+
+- Countdown and elapsed-time cells no longer open the emission description when tapped in the app; long-press and multi-selection remain available.
+- WebSDR links open for every positive frequency in both app and widget. Unsupported or unknown modulation defaults to USB; supported modes and the displayed original modulation are retained.
+- Widget countdowns recreate the native timer child on each row binding to work around frozen recycled Chronometer views; timers share a wall-clock-to-monotonic-clock offset. No per-second collection refresh. Launcher behavior requires device validation.
+
 ## Version 1.8.1
 
 - Compact widget header: clocks closer together and both controls inset from the edges.
