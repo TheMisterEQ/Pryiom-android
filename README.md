@@ -4,9 +4,9 @@ Independent Android companion for radio listeners following numbers-station tran
 
 [Download latest APK](https://github.com/TheMisterEQ/Pryiom-android/releases/latest) · [All releases](https://github.com/TheMisterEQ/Pryiom-android/releases) · [Build status](https://github.com/TheMisterEQ/Pryiom-android/actions)
 
-## Experimental widget seconds (LAB5, separate APK)
+## Experimental widget seconds (LAB8, separate APK)
 
-LAB5 isolates the remaining launcher lifecycle issue by removing the collection view entirely in seconds mode. Native Chronometers are ordinary static children of the widget hierarchy, not recycled list rows. Page navigation below the table gives access to the full filtered schedule; page size follows widget height. Tap Start-in to switch back to the original scrollable minute table. No foreground service or second-by-second app updates. This is a diagnostic compromise: continuous scrolling is unavailable in native seconds mode. Stable 1.8.4 remains untouched.
+LAB8 uses a compact two-column panel of up to ten nearest filtered transmissions with host-native Chronometers outside the collection. The full original scrollable minute table remains below. The panel shrinks on smaller widgets to reserve table space and is toggled by Start-in or the panel title. No per-second app updates, new persistent service or notification. Existing minute and transition updates are retained. Stable 1.8.4 remains untouched.
 
 ## Features
 
