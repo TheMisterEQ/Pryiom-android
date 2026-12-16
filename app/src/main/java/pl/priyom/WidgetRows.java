@@ -1,5 +1,7 @@
 package pl.priyom;
 import android.content.*;
+import android.app.PendingIntent;
+import android.net.Uri;
 import android.view.View;
 import android.os.SystemClock;
 import android.widget.*;
@@ -31,10 +33,11 @@ public class WidgetRows extends RemoteViewsService {
   }
  }
  static final class Rows implements RemoteViewsFactory{
-  final Context c;final boolean nativeTimers;
+  final Context c;final boolean nativeTimers,staticRows;
   static final class Snapshot{final List<Item> items;final Instant now;final long elapsedOffset;final int[] roots;Snapshot(List<Item> items,Instant now,long offset){this.items=items;this.now=now;this.elapsedOffset=offset;roots=new int[items.size()];for(int i=0;i<roots.length;i++)roots[i]=View.generateViewId();}}
   volatile Snapshot snapshot=new Snapshot(Collections.emptyList(),Instant.now(),0);
-  Rows(Context context,boolean nativeTimers){c=context;this.nativeTimers=nativeTimers;}
+  Rows(Context context,boolean nativeTimers){this(context,nativeTimers,false);}
+  Rows(Context context,boolean nativeTimers,boolean staticRows){c=context;this.nativeTimers=nativeTimers;this.staticRows=staticRows;}
   public void onCreate(){}
   public synchronized void onDataSetChanged(){
    long wall=System.currentTimeMillis();long offset=SystemClock.elapsedRealtime()-wall;
@@ -53,8 +56,8 @@ public class WidgetRows extends RemoteViewsService {
   public int getCount(){return snapshot.items.size();}
   public RemoteViews getViewAt(int pos){
    Snapshot data=snapshot;List<Item> items=data.items;if(pos<0||pos>=items.size())return null;Item item=items.get(pos);Store.Event e=item.event;
-   Instant now=data.now;boolean active=ScheduleWindow.highlighted(e.time,now);int root=nativeTimers?data.roots[pos]:R.id.widget_row_root;
-   RemoteViews v=nativeTimers?isolatedRow(c,pos,root):new RemoteViews(c.getPackageName(),R.layout.priyom_widget_row);
+   Instant now=data.now;boolean active=ScheduleWindow.highlighted(e.time,now);int root=nativeTimers&&!staticRows?data.roots[pos]:R.id.widget_row_root;
+   RemoteViews v=staticRows?new RemoteViews(c.getPackageName(),R.layout.priyom_widget_row_native):nativeTimers?isolatedRow(c,pos,root):new RemoteViews(c.getPackageName(),R.layout.priyom_widget_row);
    v.setInt(R.id.widget_row_card,"setBackgroundResource",active?R.drawable.widget_row_green:item.reminder?R.drawable.widget_row_reminder:pos%2==1?R.drawable.widget_row_panel:R.drawable.widget_row_alt);
    v.setTextViewText(R.id.widget_station,e.station);v.setTextViewText(R.id.widget_flag,item.flag);
    v.setTextViewText(R.id.widget_country,item.country);
@@ -82,13 +85,19 @@ public class WidgetRows extends RemoteViewsService {
    Intent app=new Intent().putExtra("widget_url","");
    // A parent handles taps on its non-clickable text children. Avoid repeating
    // identical parcelled intents on every label (especially long URLs).
-   for(int id:new int[]{root,R.id.widget_qth,R.id.widget_timer_cell})v.setOnClickFillInIntent(id,app);
+   for(int id:new int[]{root,R.id.widget_qth,R.id.widget_timer_cell}){if(staticRows)v.setOnClickPendingIntent(id,PriyomWidget.open(c));else v.setOnClickFillInIntent(id,app);}
    link(v,R.id.widget_station,item.stationUrl);
    link(v,R.id.widget_freq_cell,item.web);
    link(v,R.id.widget_time_cell,item.schedule);
    return v;
   }
-  void link(RemoteViews v,int id,String url){v.setOnClickFillInIntent(id,new Intent().putExtra("widget_url",url==null?"":url));}
+  void link(RemoteViews v,int id,String url){
+   if(staticRows){
+    if(url==null||url.isEmpty()){v.setOnClickPendingIntent(id,PriyomWidget.open(c));return;}
+    Intent route=new Intent(c,WidgetLinkActivity.class).setData(Uri.parse("priyom://static/link/"+Uri.encode(url))).putExtra("widget_url",url).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    v.setOnClickPendingIntent(id,PendingIntent.getActivity(c,0,route,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
+   }else v.setOnClickFillInIntent(id,new Intent().putExtra("widget_url",url==null?"":url));
+  }
   public RemoteViews getLoadingView(){return null;}
   public int getViewTypeCount(){return 1;}
   public long getItemId(int pos){List<Item> r=snapshot.items;if(pos<0||pos>=r.size())return pos;String k=r.get(pos).event.key();long h=0xcbf29ce484222325L;for(int i=0;i<k.length();i++){h^=k.charAt(i);h*=0x100000001b3L;}return h;}
