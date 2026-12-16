@@ -2,7 +2,7 @@ name: Build and publish Priyom APK
 
 on:
   push:
-    branches: [main, v1.8-widget, v1.8.1-widget]
+    branches: [main, v1.8-widget, v1.8.1-widget, v1.8.2-timers]
     paths-ignore:
       - '**.md'
       - '.github/workflows/release-maintenance.yml'
@@ -74,7 +74,7 @@ jobs:
           day = now.date()
           url = f'https://calendar.priyom.org/events?timeMin={day}T00:00:00Z&timeMax={day+dt.timedelta(days=3)}T00:00:00Z'
           try:
-              with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'Priyom-Android/1.8.1','Accept':'application/json'}), timeout=12) as res:
+              with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'Priyom-Android/1.8.2','Accept':'application/json'}), timeout=12) as res:
                   data = json.load(res)
               starts, ends = [], []
               for item in data['items']:
@@ -166,6 +166,7 @@ jobs:
           cat > /tmp/release-notes.md <<'NOTES'
           Android APK for the independent Priyom project.
 
+          - V1.8.2: widget countdown lifecycle workaround, fresh native timer children and a shared elapsed-time reference to reduce frozen or inconsistent countdowns after scrolling.
           - V1.8.1: compact widget header with centered clocks and inset buttons; localized two-line bold white on-air status in both schedule tables (Polish: Aktualnie nadaje).
           - V1.8: native Upcoming home-screen widget, two second-resolution clocks, countdowns, schedule and settings synchronization, station links and manual refresh; first 60 seconds highlighted green in both views; copy and multi-copy on all tabs, archive detail Copy and compact action bars.
           - V1.7.9: single taps on Upcoming and Completed table-header filters cycle all, enabled/archived, disabled/not archived, then all; regression tests cover every starting state and zero-result transitions.
