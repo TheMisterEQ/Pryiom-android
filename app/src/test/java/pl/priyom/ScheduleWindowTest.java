@@ -52,6 +52,15 @@ public final class ScheduleWindowTest {
   eq(begin,ScheduleWindow.nextTransition(begin,ScheduleWindow.displayEnd(begin),begin.minusSeconds(1),false));
   eq(begin.plusSeconds(60),ScheduleWindow.nextTransition(begin,ScheduleWindow.displayEnd(begin),begin,false));
   String[] onAir=Lang.WORDS.get("on_air_now");eq(6,onAir.length);eq("Aktualnie\nnadaje",onAir[0]);eq("On air\nnow",onAir[1]);for(String value:onAir){String[] lines=value.split("\n",-1);eq(2,lines.length);for(String line:lines)eq(false,line.trim().isEmpty());}
+  eq("00:01",ScheduleWindow.minuteCountdown(begin,begin.minusMillis(1)));
+  eq("00:01",ScheduleWindow.minuteCountdown(begin,begin.minusSeconds(60)));
+  eq("00:02",ScheduleWindow.minuteCountdown(begin,begin.minusSeconds(61)));
+  eq("01:00",ScheduleWindow.minuteCountdown(begin,begin.minusSeconds(3600)));
+  eq("24:01",ScheduleWindow.minuteCountdown(begin,begin.minusSeconds(86401)));
+  eq("00:00",ScheduleWindow.minuteCountdown(begin,begin));
+  eq(begin,ScheduleWindow.nextMinuteCountdown(begin,begin.minusSeconds(60)));
+  eq(begin.minusSeconds(60),ScheduleWindow.nextMinuteCountdown(begin,begin.minusSeconds(61)));
+  eq(Instant.MAX,ScheduleWindow.nextMinuteCountdown(begin,begin));
   System.out.println("Shared calendar partition regression tests passed.");
  }
 }
