@@ -608,7 +608,7 @@ public class MainActivity extends Activity {
    for(View v:new View[]{outer,line,qth,flag,name,cd}){v.setOnClickListener(details);v.setClickable(details!=null);}
    if(completedTab()){cd.setTypeface(Typeface.MONOSPACE,Typeface.NORMAL);cd.setTextColor(MUTED);setTextIfChanged(cd,displayTimer(e,Instant.now()));}
    else{
-   cd.setTypeface(started?Typeface.DEFAULT:Typeface.MONOSPACE,started||enabled?Typeface.BOLD:Typeface.NORMAL);cd.setTextColor(started?Color.WHITE:enabled?CYAN:MUTED);setTextIfChanged(cd,countdown(e,Instant.now()));
+   cd.setSingleLine(!started);cd.setMaxLines(started?2:1);cd.setHorizontallyScrolling(false);cd.setTypeface(started?Typeface.DEFAULT:Typeface.MONOSPACE,started||enabled?Typeface.BOLD:Typeface.NORMAL);cd.setTextColor(started?Color.WHITE:enabled?CYAN:MUTED);setTextIfChanged(cd,countdown(e,Instant.now()));
    }
    int symbol=selection.active?(chosen?R.drawable.ic_check_on:R.drawable.ic_check_off):completedTab()?(saved?R.drawable.ic_archive_saved:R.drawable.ic_archive):(enabled?R.drawable.ic_bell:R.drawable.ic_bell_off);
    boolean lit=selection.active?chosen:enabled;bell.symbol(symbol,lit?CYAN:MUTED);bell.describe(selection.active?t("selected_count")+" "+e.station:t(completedTab()?"archive_short":"notifications")+" "+e.station+" "+t(lit?"on":"off"));bell.stroke(lit?CYAN:EDGE);
