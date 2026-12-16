@@ -8,12 +8,12 @@ import android.os.Build;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.time.*;
-/** LAB8: top ten native countdowns above a normal scrollable minute table. */
+/** LAB9: one table, pinned native countdown rows followed by scrolling minute rows. */
 public class PriyomWidget extends AppWidgetProvider {
  static final String BELL="pl.priyom.widget.BELL",TIME="pl.priyom.widget.TIME",REFRESH="pl.priyom.widget.REFRESH",TRANSITION="pl.priyom.widget.TRANSITION";
  static final int JOB=1801;
  static final String LIVE="pl.priyom.widget.LIVE";
- static final String MODE_PREF="lab8_native_seconds";
+ static final String MODE_PREF="lab9_native_seconds";
  static boolean wantsSeconds(Context c){return Store.prefs(c).getBoolean(MODE_PREF,true);}
 
  static int[] ids(Context c){return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c,PriyomWidget.class));}
@@ -25,14 +25,13 @@ public class PriyomWidget extends AppWidgetProvider {
   AppWidgetManager manager=AppWidgetManager.getInstance(c);int[] ids=ids(c);
   if(ids.length==0){schedule(c,false,true);return;}
   boolean nativeWanted=wantsSeconds(c);
-  WidgetRows.Rows rows=null;
-  if(nativeWanted){rows=new WidgetRows.Rows(c,true,true);rows.onDataSetChanged();}
+  WidgetRows.Rows rows=new WidgetRows.Rows(c,nativeWanted,true);rows.onDataSetChanged();
   for(int id:ids)update(c,manager,id,rows);
   schedule(c,true,!nativeWanted);
  }
  static void refreshRows(Context c){updateAll(c);}
  private static void update(Context c,AppWidgetManager manager,int id,WidgetRows.Rows rows){
-  RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.lab8_widget);
+  RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.lab9_widget);
   boolean local=Store.prefs(c).getBoolean(MainActivity.TABLE_LOCAL_PREF,false),bell=Store.globalEnabled(c);
   v.setInt(R.id.widget_root,"setBackgroundResource",background(Store.prefs(c).getInt(opacityKey(id),4)));
   v.setImageViewResource(R.id.widget_bell,bell?R.drawable.ic_bell_filled:R.drawable.ic_bell_off);
@@ -50,27 +49,30 @@ public class PriyomWidget extends AppWidgetProvider {
   for(int target:new int[]{R.id.widget_root,R.id.widget_utc,R.id.widget_local,R.id.widget_station_header,R.id.widget_qth_header,R.id.widget_freq_header,R.id.widget_empty})v.setOnClickPendingIntent(target,open);
   v.setOnClickPendingIntent(R.id.widget_start_header,action(c,LIVE));
   v.setContentDescription(R.id.widget_start_header,Lang.get(c,wantsSeconds(c)?"live_stop":"live_start"));
-  v.setEmptyView(R.id.widget_list,R.id.widget_empty);
+  
   Intent route=new Intent(c,WidgetLinkActivity.class).setData(Uri.parse("priyom://widget/link/"+id)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
   int flags=PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=31?PendingIntent.FLAG_MUTABLE:0);
   v.setPendingIntentTemplate(R.id.widget_list,PendingIntent.getActivity(c,id,route,flags));
-  // Static native timer children must remain OUTSIDE the collection.
+  // Preserve identical row geometry in both halves of the single visual table.
   int height=manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,450);
-  // Reserve space for the original table even at smaller widget sizes.
-  int capacity=Math.max(0,Math.min(10,2*((height-160)/25)));
-  int count=rows==null?0:Math.min(capacity,rows.getCount());
-  v.setViewVisibility(R.id.lab8_panel,count==0?View.GONE:View.VISIBLE);
-  v.removeAllViews(R.id.lab8_left);
-  v.removeAllViews(R.id.lab8_right);
-  if(count>0){
-   v.setTextViewText(R.id.lab8_title,count+" • "+Lang.get(c,"countdown")+" (HH:mm:ss)");
-   v.setOnClickPendingIntent(R.id.lab8_title,action(c,LIVE));
-   // Reading order is chronological down each column, then the next.
-   int split=(count+1)/2;
-   for(int i=0;i<count;i++)v.addView(i<split?R.id.lab8_left:R.id.lab8_right,rows.compactTimer(i));
+  // One scrolling row must fit beneath pinned rows whenever more events exist.
+  int total=rows.getCount();
+  int visibleRows=Math.max(0,(height-86)/61);
+  int capacity=Math.min(10,Math.max(0,visibleRows-(total>visibleRows?1:0)));
+  int count=wantsSeconds(c)?Math.min(capacity,total):0;
+  v.setViewVisibility(R.id.lab9_pinned,count==0?View.GONE:View.VISIBLE);
+  v.removeAllViews(R.id.lab9_pinned);
+  java.util.ArrayList<String> excluded=new java.util.ArrayList<>();
+  for(int i=0;i<count;i++){
+   v.addView(R.id.lab9_pinned,rows.getViewAt(i));
+   excluded.add(rows.snapshot.items.get(i).event.key());
   }
-  v.setViewVisibility(R.id.widget_empty,View.GONE);
-  Intent adapter=new Intent(c,WidgetRows.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id).setData(Uri.parse("priyom://widget/rows/"+id));
+  v.setViewVisibility(R.id.widget_list,total>count?View.VISIBLE:View.GONE);
+  v.setViewVisibility(R.id.widget_empty,total==0?View.VISIBLE:View.GONE);
+  // Bind exclusions to the adapter identity so an event can never appear twice.
+  String identity=Uri.encode(android.text.TextUtils.join("\n",excluded));
+  Intent adapter=new Intent(c,WidgetRows.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id)
+   .putStringArrayListExtra("pinned_keys",excluded).setData(Uri.parse("priyom://widget/lab9/"+id+"/"+identity));
   v.setRemoteAdapter(R.id.widget_list,adapter);manager.updateAppWidget(id,v);
   manager.notifyAppWidgetViewDataChanged(id,R.id.widget_list);
  }
