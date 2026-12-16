@@ -11,6 +11,8 @@ import java.time.*;
 /** Host clocks tick locally; one non-wakeup alarm refreshes minute labels and emission transitions. */
 public class PriyomWidget extends AppWidgetProvider {
  static final String BELL="pl.priyom.widget.BELL",TIME="pl.priyom.widget.TIME",REFRESH="pl.priyom.widget.REFRESH",TRANSITION="pl.priyom.widget.TRANSITION";
+ static final String LIVE="pl.priyom.widget.LIVE";
+ static final java.util.concurrent.atomic.AtomicLong ROW_REVISION=new java.util.concurrent.atomic.AtomicLong();
  static final int JOB=1801;
  static int[] ids(Context c){return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c,PriyomWidget.class));}
  static PendingIntent action(Context c,String action){return PendingIntent.getBroadcast(c,0,new Intent(c,PriyomWidget.class).setAction(action),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
@@ -19,11 +21,12 @@ public class PriyomWidget extends AppWidgetProvider {
  static int background(int opacity){switch(opacity){case 0:return R.drawable.widget_bg_0;case 1:return R.drawable.widget_bg_1;case 2:return R.drawable.widget_bg_2;case 3:return R.drawable.widget_bg_3;default:return R.drawable.widget_bg_4;}}
  static void updateAll(Context c){
   AppWidgetManager manager=AppWidgetManager.getInstance(c);int[] ids=ids(c);
-  if(ids.length==0){schedule(c,false);return;}
+  if(ids.length==0){schedule(c,false);c.stopService(new Intent(c,WidgetLiveService.class));return;}
   for(int id:ids)update(c,manager,id);
   refreshRows(c);
  }
  static void refreshRows(Context c){
+  ROW_REVISION.incrementAndGet();
   int[] ids=ids(c);if(ids.length>0)AppWidgetManager.getInstance(c).notifyAppWidgetViewDataChanged(ids,R.id.widget_list);
   schedule(c,ids.length>0);
  }
@@ -43,7 +46,9 @@ public class PriyomWidget extends AppWidgetProvider {
   v.setTextViewText(R.id.widget_empty,Lang.get(c,"future_empty"));
   v.setOnClickPendingIntent(R.id.widget_bell,action(c,BELL));v.setOnClickPendingIntent(R.id.widget_refresh,action(c,REFRESH));v.setOnClickPendingIntent(R.id.widget_time_header,action(c,TIME));
   PendingIntent open=open(c);
-  for(int target:new int[]{R.id.widget_root,R.id.widget_utc,R.id.widget_local,R.id.widget_station_header,R.id.widget_qth_header,R.id.widget_freq_header,R.id.widget_start_header,R.id.widget_empty})v.setOnClickPendingIntent(target,open);
+  for(int target:new int[]{R.id.widget_root,R.id.widget_utc,R.id.widget_local,R.id.widget_station_header,R.id.widget_qth_header,R.id.widget_freq_header,R.id.widget_empty})v.setOnClickPendingIntent(target,open);
+  v.setOnClickPendingIntent(R.id.widget_start_header,action(c,LIVE));
+  v.setContentDescription(R.id.widget_start_header,Lang.get(c,WidgetLiveService.running?"live_stop":"live_start"));
   Intent adapter=new Intent(c,WidgetRows.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id).setData(Uri.parse("priyom://widget/rows/"+id));
   v.setRemoteAdapter(R.id.widget_list,adapter);v.setEmptyView(R.id.widget_list,R.id.widget_empty);
   Intent route=new Intent(c,WidgetLinkActivity.class).setData(Uri.parse("priyom://widget/link/"+id)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -68,10 +73,15 @@ public class PriyomWidget extends AppWidgetProvider {
  @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){updateAll(c);}
  @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager m,int id,android.os.Bundle options){updateAll(c);}
  @Override public void onDeleted(Context c,int[] ids){android.content.SharedPreferences.Editor edit=Store.prefs(c).edit();for(int id:ids)edit.remove(opacityKey(id));edit.apply();updateAll(c);}
- @Override public void onDisabled(Context c){schedule(c,false);}
+ @Override public void onDisabled(Context c){schedule(c,false);c.stopService(new Intent(c,WidgetLiveService.class));}
  @Override public void onReceive(Context c,Intent intent){
   String a=intent.getAction();
-  if(BELL.equals(a)){Store.setGlobalEnabled(c,!Store.globalEnabled(c));updateAll(c);}
+  if(LIVE.equals(a)){
+   Intent service=new Intent(c,WidgetLiveService.class);
+   if(WidgetLiveService.running)c.stopService(service);
+   else if(ids(c).length>0){try{c.startForegroundService(service);}catch(RuntimeException ex){android.widget.Toast.makeText(c,Lang.get(c,"live_failed"),android.widget.Toast.LENGTH_LONG).show();}}
+  }
+  else if(BELL.equals(a)){Store.setGlobalEnabled(c,!Store.globalEnabled(c));updateAll(c);}
   else if(TIME.equals(a)){android.content.SharedPreferences p=Store.prefs(c);p.edit().putBoolean(MainActivity.TABLE_LOCAL_PREF,!p.getBoolean(MainActivity.TABLE_LOCAL_PREF,false)).apply();updateAll(c);}
   else if(REFRESH.equals(a)){
    JobScheduler jobs=c.getSystemService(JobScheduler.class);
