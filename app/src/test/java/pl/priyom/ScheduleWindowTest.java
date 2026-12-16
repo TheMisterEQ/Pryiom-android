@@ -41,6 +41,16 @@ public final class ScheduleWindowTest {
   eq("-00:15:32",ScheduleWindow.elapsedLabel(end,end.plusSeconds(932)));
   eq("-71:59:59",ScheduleWindow.elapsedLabel(end,end.plusSeconds(259199)));
   eq(6,Lang.WORDS.get("elapsed_since_end").length);
+  Instant begin=Instant.parse("2026-12-16T12:00:00Z");
+  eq(begin.plusSeconds(60),ScheduleWindow.displayEnd(begin));
+  eq(false,ScheduleWindow.highlighted(begin,begin.minusMillis(1)));
+  eq(true,ScheduleWindow.highlighted(begin,begin));
+  eq(true,ScheduleWindow.highlighted(begin,begin.plusMillis(59999)));
+  eq(false,ScheduleWindow.highlighted(begin,begin.plusSeconds(60)));
+  eq(true,ScheduleWindow.upcoming(begin,ScheduleWindow.displayEnd(begin),begin.plusSeconds(59)));
+  eq(true,ScheduleWindow.completed(begin,ScheduleWindow.displayEnd(begin),begin.plusSeconds(60)));
+  eq(begin,ScheduleWindow.nextTransition(begin,ScheduleWindow.displayEnd(begin),begin.minusSeconds(1),false));
+  eq(begin.plusSeconds(60),ScheduleWindow.nextTransition(begin,ScheduleWindow.displayEnd(begin),begin,false));
   System.out.println("Shared calendar partition regression tests passed.");
  }
 }

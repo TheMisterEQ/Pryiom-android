@@ -15,7 +15,7 @@ Independent Android companion for radio listeners following numbers-station tran
 - Archive validation column: green check for complete matching groups, yellow warning for structural mismatches or uncertain symbols, gray dash for unavailable checks. Tap a status for details; filter by status using the header or advanced filters. Results are cached per immutable entry and precomputed off the UI thread. Manual group format survives edits, restarts and v2 backup round trips. Existing v1 backups remain importable; Auto-only exports retain v1 compatibility.
 - Archive Import and Export buttons are fixed at the bottom right. Export creates a portable, versioned .priyom backup of all entries through Android's file picker. Import validates the file and checksum before an atomic merge; identical records are skipped and existing entries are never overwritten. Backup files are not encrypted; keep them private.
 - One original Priyom calendar request at launch or manual Refresh (today at 00:00 UTC through midnight three days later). The same response is cached and split locally into Upcoming and Completed. The available history is limited to the source response; no separate historical request, periodic network refresh or ICS import.
-- Ongoing events stay in Upcoming until the scheduled end; if the source has no end time, the scheduled start is used. Calendar times do not verify actual on-air activity.
+- Upcoming highlights the first 60 seconds after the scheduled start in green, then moves the event to Completed. This is a presentation window, not a confirmation of on-air activity; the original calendar timestamps and reminder timing are unchanged.
 - Station, country/QTH, frequency, mode and UTC search and filters; archive additionally supports Target, GC and message search. Comma-separated search terms are combined using AND.
 - Optional per-event and per-station reminders at 60, 30, 15 or 5 minutes before start, or at start. No reminders configured by default. A global switch preserves individual preferences when muted.
 - Tap station, frequency or UTC time in a calendar row to open its Priyom page, tuned Twente WebSDR or station schedule.
@@ -24,6 +24,12 @@ Independent Android companion for radio listeners following numbers-station tran
 - Tap the UTC / LOCAL column header to switch all three tables together. The choice is saved, including across restart; date and time follow the selected time zone and historical DST. Time filters and search use the displayed zone. Date-only imported records retain their original date and show a dash instead of an invented hour. Stored UTC timestamps, alarms and archive details stay unchanged.
 - UTC and local clocks; country flags with localized names; six languages (English, Polish, German, Spanish, Russian and Ukrainian).
 - Dark navy/cyan interface, recycled rows, stable row IDs, debounced search and cached calendar metadata. Only visible-page timers update every second; pages and their adapters are retained during navigation. Download failures use transient Toast notifications.
+
+## Version 1.8
+
+- Resizable, vertically scrolling Upcoming home-screen widget with shared schedule, filters, language, global notification switch, UTC/LOCAL header, station links and manual refresh.
+- UTC and local clocks and countdowns use native host-side clock views; schedule refresh is shared and coalesced. Exact transition timing depends on Android alarm permission and launcher behavior.
+- Copy one or many selected entries on all three tabs; archived entries include target, group count and the full message. Archive details also offer Copy.
 
 ## QTH catalogue
 

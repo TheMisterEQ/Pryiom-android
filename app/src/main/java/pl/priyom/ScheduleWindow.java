@@ -7,6 +7,8 @@ import java.time.ZoneOffset;
 /** Classify the original common Priyom calendar by scheduled (not verified) end times. */
 final class ScheduleWindow {
  static final Duration SPAN=Duration.ofDays(3);
+ static Instant displayEnd(Instant start){return start.plusSeconds(60);}
+ static boolean highlighted(Instant start,Instant now){return !now.isBefore(start)&&now.isBefore(displayEnd(start));}
  static boolean started(Instant start,Instant now){return !start.isAfter(now);}
  static boolean upcoming(Instant start,Instant end,Instant now){return end.isAfter(now)&&start.isBefore(now.plus(SPAN));}
  static boolean completed(Instant start,Instant end,Instant now){return !end.isAfter(now)&&!end.isBefore(now.minus(SPAN));}
