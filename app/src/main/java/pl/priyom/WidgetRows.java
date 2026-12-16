@@ -5,36 +5,10 @@ import android.os.SystemClock;
 import android.widget.*;
 import java.time.*;
 import java.util.*;
-/** LAB6: block-based collection of ordinary native rows; flat minute fallback. */
+/** LAB7: single-column GridView with native Chronometers and minute fallback. */
 public class WidgetRows extends RemoteViewsService {
- static final int BLOCK_SIZE=24;
  @Override public RemoteViewsFactory onGetViewFactory(Intent intent){
-  boolean nativeMode=intent.getBooleanExtra("native_blocks",true);
-  Rows rows=new Rows(getApplicationContext(),nativeMode);
-  return nativeMode?new Blocks(rows):rows;
- }
- // Only blocks participate in ListView recycling. The actual countdown views
- // are fresh nested children, as in the successful non-collection LAB5.
- static final class Blocks implements RemoteViewsFactory{
-  final Rows rows;
-  Blocks(Rows rows){this.rows=rows;}
-  public void onCreate(){rows.onCreate();}
-  public void onDataSetChanged(){rows.onDataSetChanged();}
-  public void onDestroy(){rows.onDestroy();}
-  public int getCount(){return (rows.getCount()+BLOCK_SIZE-1)/BLOCK_SIZE;}
-  public RemoteViews getViewAt(int pos){
-   Rows.Snapshot data=rows.snapshot;
-   int first=pos*BLOCK_SIZE,last=Math.min(data.items.size(),first+BLOCK_SIZE);
-   if(pos<0||first>=last)return null;
-   RemoteViews block=new RemoteViews(rows.c.getPackageName(),R.layout.lab6_block);
-   block.removeAllViews(R.id.lab6_block_rows);
-   for(int i=first;i<last;i++)block.addView(R.id.lab6_block_rows,rows.render(data,i));
-   return block;
-  }
-  public RemoteViews getLoadingView(){return null;}
-  public int getViewTypeCount(){return 1;}
-  public long getItemId(int pos){return pos;}
-  public boolean hasStableIds(){return false;}
+  return new Rows(getApplicationContext(),intent.getBooleanExtra("native_timers",true));
  }
  static final class Item{
   final Store.Event event;final boolean reminder;final String flag,country,freq,time,date,stationUrl,web,schedule;
