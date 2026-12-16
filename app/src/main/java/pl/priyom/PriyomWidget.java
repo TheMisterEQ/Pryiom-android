@@ -5,24 +5,21 @@ import android.appwidget.*;
 import android.content.*;
 import android.net.Uri;
 import android.os.Build;
-import android.os.Parcel;
-import android.util.Log;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.time.*;
-/** LAB4: isolated native timers, no foreground service. */
+/** LAB5: native Chronometers outside every collection/recycler; manual pages. */
 public class PriyomWidget extends AppWidgetProvider {
  static final String BELL="pl.priyom.widget.BELL",TIME="pl.priyom.widget.TIME",REFRESH="pl.priyom.widget.REFRESH",TRANSITION="pl.priyom.widget.TRANSITION";
  static final int JOB=1801;
  static final String LIVE="pl.priyom.widget.LIVE";
- static final String SECONDS_PREF="lab_native_seconds";
- static final int MAX_COLLECTION_BYTES=800*1024;
- static final String MODE_PREF="lab4_native_seconds";
- static volatile String lastResult="";
- static boolean wantsSeconds(Context c){return Build.VERSION.SDK_INT>=31&&Store.prefs(c).getBoolean(MODE_PREF,true);}
- // All updates run on the calling app thread as before; no periodic worker.
- static int directSize(RemoteViews views){
-  Parcel parcel=Parcel.obtain();try{views.writeToParcel(parcel,0);return parcel.dataSize();}finally{parcel.recycle();}
+ static final String MODE_PREF="lab5_native_seconds";
+ static final String PAGE="pl.priyom.widget.PAGE";
+ static boolean wantsSeconds(Context c){return Store.prefs(c).getBoolean(MODE_PREF,true);}
+ static String pageKey(int id){return "lab5_page:"+id;}
+ static PendingIntent pageAction(Context c,int id,int delta){
+  Intent i=new Intent(c,PriyomWidget.class).setAction(PAGE).setData(Uri.parse("priyom://page/"+id+"/"+delta)).putExtra("widget_id",id).putExtra("delta",delta);
+  return PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
  }
  static int[] ids(Context c){return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c,PriyomWidget.class));}
  static PendingIntent action(Context c,String action){return PendingIntent.getBroadcast(c,0,new Intent(c,PriyomWidget.class).setAction(action),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
@@ -32,19 +29,15 @@ public class PriyomWidget extends AppWidgetProvider {
  static void updateAll(Context c){
   AppWidgetManager manager=AppWidgetManager.getInstance(c);int[] ids=ids(c);
   if(ids.length==0){schedule(c,false,true);return;}
-  boolean minuteFallback=!wantsSeconds(c);
   boolean nativeWanted=wantsSeconds(c);
-  RemoteViews.RemoteCollectionItems collection=null;
-  if(Build.VERSION.SDK_INT>=31&&nativeWanted){
-   try{collection=WidgetRows.directCollection(c,Integer.MAX_VALUE);}
-   catch(RuntimeException ex){Log.w("PriyomLAB4","Direct collection creation failed",ex);}
-  }
-  for(int id:ids)if(!update(c,manager,id,collection))minuteFallback=true;
-  schedule(c,true,minuteFallback);
+  WidgetRows.Rows rows=null;
+  if(nativeWanted){rows=new WidgetRows.Rows(c,true,true);rows.onDataSetChanged();}
+  for(int id:ids)update(c,manager,id,rows);
+  schedule(c,true,!nativeWanted);
  }
  static void refreshRows(Context c){updateAll(c);}
- private static boolean update(Context c,AppWidgetManager manager,int id,RemoteViews.RemoteCollectionItems collection){
-  RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.lab4_widget);
+ private static void update(Context c,AppWidgetManager manager,int id,WidgetRows.Rows rows){
+  RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.lab5_widget);
   boolean local=Store.prefs(c).getBoolean(MainActivity.TABLE_LOCAL_PREF,false),bell=Store.globalEnabled(c);
   v.setInt(R.id.widget_root,"setBackgroundResource",background(Store.prefs(c).getInt(opacityKey(id),4)));
   v.setImageViewResource(R.id.widget_bell,bell?R.drawable.ic_bell_filled:R.drawable.ic_bell_off);
@@ -62,37 +55,38 @@ public class PriyomWidget extends AppWidgetProvider {
   for(int target:new int[]{R.id.widget_root,R.id.widget_utc,R.id.widget_local,R.id.widget_station_header,R.id.widget_qth_header,R.id.widget_freq_header,R.id.widget_empty})v.setOnClickPendingIntent(target,open);
   v.setOnClickPendingIntent(R.id.widget_start_header,action(c,LIVE));
   v.setContentDescription(R.id.widget_start_header,Lang.get(c,wantsSeconds(c)?"live_stop":"live_start"));
-  v.setEmptyView(R.id.widget_list,R.id.widget_empty);
+  if(rows==null)v.setEmptyView(R.id.widget_list,R.id.widget_empty);
   Intent route=new Intent(c,WidgetLinkActivity.class).setData(Uri.parse("priyom://widget/link/"+id)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
   int flags=PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=31?PendingIntent.FLAG_MUTABLE:0);
   v.setPendingIntentTemplate(R.id.widget_list,PendingIntent.getActivity(c,id,route,flags));
-  if(Build.VERSION.SDK_INT>=31&&collection!=null){
-   try{
-    RemoteViews direct=v.clone();direct.setRemoteAdapter(R.id.widget_list,collection);
-    int bytes=directSize(direct);
-    if(bytes<=MAX_COLLECTION_BYTES){manager.updateAppWidget(id,direct);lastResult="LAB4 native isolated • "+collection.getItemCount()+" rows • "+(bytes/1024)+" KiB";return true;}
-    lastResult="Full list: "+(bytes/1024)+" KiB";
-   }catch(RuntimeException ex){lastResult=ex.getClass().getSimpleName();Log.w("PriyomLAB4","Full direct adapter failed",ex);}
-   // Isolate collection-size failures without silently hiding the experimental limit.
-   // The full calendar remains available in the app and minute mode.
-   for(int limit:new int[]{48,16}){
-    if(collection.getItemCount()<=limit)continue;
-    try{
-     RemoteViews.RemoteCollectionItems small=WidgetRows.directCollection(c,limit);
-     RemoteViews direct=v.clone();direct.setRemoteAdapter(R.id.widget_list,small);
-     direct.setTextViewText(R.id.widget_start_header,Lang.get(c,"countdown")+" *");
-     int bytes=directSize(direct);
-     if(bytes>MAX_COLLECTION_BYTES)continue;
-     manager.updateAppWidget(id,direct);
-     lastResult="LAB4 native isolated • "+small.getItemCount()+"/"+collection.getItemCount()+" rows • "+(bytes/1024)+" KiB";
-     return true;
-    }catch(RuntimeException ex){lastResult=ex.getClass().getSimpleName();Log.w("PriyomLAB4","Small direct adapter failed",ex);}
-   }
+  boolean nativeMode=rows!=null;
+  v.setViewVisibility(R.id.widget_list,nativeMode?View.GONE:View.VISIBLE);
+  v.setViewVisibility(R.id.lab5_static_rows,nativeMode?View.VISIBLE:View.GONE);
+  v.setViewVisibility(R.id.lab5_pager,nativeMode?View.VISIBLE:View.GONE);
+  if(nativeMode){
+   // Static children, no ListView/collection lifecycle or recycling.
+   int height=manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,450);
+   int perPage=Math.max(1,Math.min(20,(height-120)/61));
+   int total=rows.getCount(),pages=Math.max(1,(total+perPage-1)/perPage);
+   int page=Math.max(0,Math.min(pages-1,Store.prefs(c).getInt(pageKey(id),0)));
+   if(page!=Store.prefs(c).getInt(pageKey(id),0))Store.prefs(c).edit().putInt(pageKey(id),page).apply();
+   int first=page*perPage,last=Math.min(total,first+perPage);
+   v.removeAllViews(R.id.lab5_static_rows);
+   for(int i=first;i<last;i++)v.addView(R.id.lab5_static_rows,rows.getViewAt(i));
+   v.setViewVisibility(R.id.widget_empty,total==0?View.VISIBLE:View.GONE);
+   v.setTextViewText(R.id.lab5_page_label,(page+1)+" / "+pages);
+   v.setOnClickPendingIntent(R.id.lab5_previous,pageAction(c,id,-1));
+   v.setOnClickPendingIntent(R.id.lab5_next,pageAction(c,id,1));
+   v.setFloat(R.id.lab5_previous,"setAlpha",page==0?.35f:1f);
+   v.setFloat(R.id.lab5_next,"setAlpha",page==pages-1?.35f:1f);
+   v.setOnClickPendingIntent(R.id.lab5_page_label,open);
+   manager.updateAppWidget(id,v);
+   return;
   }
+  v.setViewVisibility(R.id.widget_empty,View.GONE);
   Intent adapter=new Intent(c,WidgetRows.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id).setData(Uri.parse("priyom://widget/rows/"+id));
-  if(wantsSeconds(c)){v.setTextViewText(R.id.widget_start_header,Lang.get(c,"countdown")+" !");lastResult="Minute fallback • "+(lastResult.isEmpty()?"Direct adapter unavailable":lastResult);}else lastResult="Minute mode";
   v.setRemoteAdapter(R.id.widget_list,adapter);manager.updateAppWidget(id,v);
-  manager.notifyAppWidgetViewDataChanged(id,R.id.widget_list);return false;
+  manager.notifyAppWidgetViewDataChanged(id,R.id.widget_list);
  }
  private static void schedule(Context c,boolean enabled,boolean minuteMode){
   AlarmManager alarms=c.getSystemService(AlarmManager.class);if(alarms==null)return;PendingIntent pi=action(c,TRANSITION);alarms.cancel(pi);if(!enabled)return;
@@ -114,14 +108,20 @@ public class PriyomWidget extends AppWidgetProvider {
  }
  @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){updateAll(c);}
  @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager m,int id,android.os.Bundle options){updateAll(c);}
- @Override public void onDeleted(Context c,int[] ids){android.content.SharedPreferences.Editor edit=Store.prefs(c).edit();for(int id:ids)edit.remove(opacityKey(id));edit.apply();updateAll(c);}
+ @Override public void onDeleted(Context c,int[] ids){android.content.SharedPreferences.Editor edit=Store.prefs(c).edit();for(int id:ids){edit.remove(opacityKey(id));edit.remove(pageKey(id));}edit.apply();updateAll(c);}
  @Override public void onDisabled(Context c){schedule(c,false,true);}
  @Override public void onReceive(Context c,Intent intent){
   String a=intent.getAction();
   if(LIVE.equals(a)){
-   if(Build.VERSION.SDK_INT<31){android.widget.Toast.makeText(c,Lang.get(c,"live_failed"),android.widget.Toast.LENGTH_SHORT).show();return;}
    boolean next=!wantsSeconds(c);Store.prefs(c).edit().putBoolean(MODE_PREF,next).apply();
-   updateAll(c);android.widget.Toast.makeText(c,lastResult,android.widget.Toast.LENGTH_LONG).show();
+   updateAll(c);
+  }else if(PAGE.equals(a)){
+   int id=intent.getIntExtra("widget_id",-1),delta=intent.getIntExtra("delta",0);
+   boolean found=false;for(int existing:ids(c))if(existing==id)found=true;
+   if(found&&wantsSeconds(c)&&(delta==1||delta==-1)){
+    int page=Math.max(0,Store.prefs(c).getInt(pageKey(id),0)+delta);
+    Store.prefs(c).edit().putInt(pageKey(id),page).apply();updateAll(c);
+   }
   }
   else if(BELL.equals(a)){Store.setGlobalEnabled(c,!Store.globalEnabled(c));updateAll(c);}
   else if(TIME.equals(a)){android.content.SharedPreferences p=Store.prefs(c);p.edit().putBoolean(MainActivity.TABLE_LOCAL_PREF,!p.getBoolean(MainActivity.TABLE_LOCAL_PREF,false)).apply();updateAll(c);}
