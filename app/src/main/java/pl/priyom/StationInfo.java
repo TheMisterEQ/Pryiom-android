@@ -40,8 +40,8 @@ final class StationInfo {
  }
  static String webSdr(Store.Event e){
   if(e.khz<=0)return null;
-  String mode=e.mode.toLowerCase(Locale.ROOT);
-  if(!Arrays.asList("usb","lsb","cw","am","fm").contains(mode))return null;
+  String mode=e.mode==null?"":e.mode.trim().toLowerCase(Locale.ROOT);
+  switch(mode){case "usb":case "lsb":case "cw":case "am":case "fm":break;default:mode="usb";}
   String f=java.math.BigDecimal.valueOf(e.khz).stripTrailingZeros().toPlainString();
   return "http://websdr.ewi.utwente.nl:8901/?tune="+f+mode;
  }
