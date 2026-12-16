@@ -26,6 +26,15 @@ final class ScheduleWindow {
   if(started(start,now))return 0;
   Duration d=Duration.between(now,start);return d.getSeconds()+(d.getNano()>0?1:0);
  }
+ /** Round up so an upcoming event never shows zero minutes before it starts. */
+ static String minuteCountdown(Instant start,Instant now){
+  long minutes=(secondsUntil(start,now)+59)/60;
+  return pad(minutes/60)+":"+pad(minutes%60);
+ }
+ static Instant nextMinuteCountdown(Instant start,Instant now){
+  long minutes=(secondsUntil(start,now)+59)/60;
+  return minutes==0?Instant.MAX:start.minusSeconds((minutes-1)*60);
+ }
  static String elapsedLabel(Instant end,Instant now){
   long elapsed=Math.max(0,Duration.between(end,now).getSeconds());
   return "-"+pad(elapsed/3600)+":"+pad((elapsed/60)%60)+":"+pad(elapsed%60);
