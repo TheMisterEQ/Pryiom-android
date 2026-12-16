@@ -25,6 +25,11 @@ Independent Android companion for radio listeners following numbers-station tran
 - UTC and local clocks; country flags with localized names; six languages (English, Polish, German, Spanish, Russian and Ukrainian).
 - Dark navy/cyan interface, recycled rows, stable row IDs, debounced search and cached calendar metadata. Only visible-page timers update every second; pages and their adapters are retained during navigation. Download failures use transient Toast notifications.
 
+## Version 1.8.1
+
+- Compact widget header: clocks closer together and both controls inset from the edges.
+- Active scheduled transmissions display a localized, bold white “On air now” label (Polish: “Aktualnie nadaje”) instead of a dash, in both the app and widget. The green 60-second presentation window is unchanged.
+
 ## Version 1.8
 
 - Resizable, vertically scrolling Upcoming home-screen widget with shared schedule, filters, language, global notification switch, UTC/LOCAL header, station links and manual refresh.
