@@ -27,6 +27,7 @@ Independent Android companion for radio listeners following numbers-station tran
 
 ## Version 1.8.2
 
+- WebSDR links open for every positive frequency in both app and widget. Unsupported or unknown modulation defaults to USB; supported modes and the displayed original modulation are retained.
 - Widget countdowns recreate the native timer child on each row binding to work around frozen recycled Chronometer views; timers share a wall-clock-to-monotonic-clock offset. No per-second collection refresh. Launcher behavior requires device validation.
 
 ## Version 1.8.1
