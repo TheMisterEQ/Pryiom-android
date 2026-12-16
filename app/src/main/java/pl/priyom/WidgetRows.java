@@ -1,12 +1,20 @@
 package pl.priyom;
 import android.content.*;
 import android.view.View;
+import android.os.SystemClock;
 import android.widget.*;
 import java.time.*;
 import java.util.*;
-/** Live mode sends plain countdown text, never Chronometer; metadata stays cached between seconds. */
+/** Shared row factory: native direct-collection Chronometers and legacy minute fallback. */
 public class WidgetRows extends RemoteViewsService {
- @Override public RemoteViewsFactory onGetViewFactory(Intent intent){return new Rows(getApplicationContext());}
+ @Override public RemoteViewsFactory onGetViewFactory(Intent intent){return new Rows(getApplicationContext(),false);}
+ @android.annotation.TargetApi(31)
+ static RemoteViews.RemoteCollectionItems directCollection(Context c){
+  Rows rows=new Rows(c,true);rows.onDataSetChanged();
+  RemoteViews.RemoteCollectionItems.Builder builder=new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(1);
+  for(int i=0;i<rows.getCount();i++)builder.addItem(rows.getItemId(i),rows.getViewAt(i));
+  return builder.build();
+ }
  static final class Item{
   final Store.Event event;final boolean reminder;final String flag,country,freq,time,date,stationUrl,web,schedule;
   Item(Context c,Store.Event e,String q,boolean r,TableTime display){
@@ -16,32 +24,29 @@ public class WidgetRows extends RemoteViewsService {
   }
  }
  static final class Rows implements RemoteViewsFactory{
-  final Context c;static final class Snapshot{final List<Item> items;final Instant now;final boolean live;Snapshot(List<Item> items,Instant now,boolean live){this.items=items;this.now=now;this.live=live;}}
-  volatile Snapshot snapshot=new Snapshot(Collections.emptyList(),Instant.now(),false);
-  Rows(Context context){c=context;}
+  final Context c;final boolean nativeTimers;
+  static final class Snapshot{final List<Item> items;final Instant now;final long elapsedOffset;Snapshot(List<Item> items,Instant now,long offset){this.items=items;this.now=now;this.elapsedOffset=offset;}}
+  volatile Snapshot snapshot=new Snapshot(Collections.emptyList(),Instant.now(),0);
+  Rows(Context context,boolean nativeTimers){c=context;this.nativeTimers=nativeTimers;}
   public void onCreate(){}
-  private long revision=-1;private Instant nextBoundary=Instant.MIN;
   public synchronized void onDataSetChanged(){
-   Instant now=Instant.now();long rev=PriyomWidget.ROW_REVISION.get();Snapshot old=snapshot;boolean live=WidgetLiveService.running;
-   if(revision==rev&&now.isBefore(nextBoundary)&&!now.isBefore(old.now)){
-    snapshot=new Snapshot(old.items,now,live);return;
-   }
+   long wall=System.currentTimeMillis();long offset=SystemClock.elapsedRealtime()-wall;
+   Instant now=Instant.ofEpochMilli(wall);
    TableTime display=new TableTime(Store.prefs(c).getBoolean(MainActivity.TABLE_LOCAL_PREF,false),ZoneId.systemDefault());WidgetFilters filters=WidgetFilters.load(c);
-   Map<String,String> countries=StationInfo.verified();countries.putAll(StationInfo.cached(c));List<Item> result=new ArrayList<>();Instant next=Instant.MAX;
+   Map<String,String> countries=StationInfo.verified();countries.putAll(StationInfo.cached(c));List<Item> result=new ArrayList<>();
    for(Store.Event e:Store.events(c)){
-    Instant end=ScheduleWindow.displayEnd(e.time);Instant transition=ScheduleWindow.nextTransition(e.time,end,now,false);
-    if(transition.isBefore(next))next=transition;
+    Instant end=ScheduleWindow.displayEnd(e.time);
     if(!ScheduleWindow.upcoming(e.time,end,now))continue;
     String q=countries.getOrDefault(e.station,"");boolean reminder=WidgetFilters.hasReminder(c,e);
     if(filters.matches(e,q,reminder,display))result.add(new Item(c,e,q,reminder,display));
    }
-   revision=rev;nextBoundary=next;snapshot=new Snapshot(Collections.unmodifiableList(result),now,live);
+   snapshot=new Snapshot(Collections.unmodifiableList(result),now,offset);
   }
-  public synchronized void onDestroy(){revision=-1;snapshot=new Snapshot(Collections.emptyList(),Instant.now(),false);}
+  public synchronized void onDestroy(){snapshot=new Snapshot(Collections.emptyList(),Instant.now(),0);}
   public int getCount(){return snapshot.items.size();}
   public RemoteViews getViewAt(int pos){
    Snapshot data=snapshot;List<Item> items=data.items;if(pos<0||pos>=items.size())return null;Item item=items.get(pos);Store.Event e=item.event;
-   Instant now=data.now;boolean active=ScheduleWindow.highlighted(e.time,now);RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.priyom_widget_row);
+   Instant now=data.now;boolean active=ScheduleWindow.highlighted(e.time,now);RemoteViews v=new RemoteViews(c.getPackageName(),nativeTimers?R.layout.priyom_widget_row_native:R.layout.priyom_widget_row);
    v.setInt(R.id.widget_row_card,"setBackgroundResource",active?R.drawable.widget_row_green:item.reminder?R.drawable.widget_row_reminder:pos%2==1?R.drawable.widget_row_panel:R.drawable.widget_row_alt);
    v.setTextViewText(R.id.widget_station,e.station);v.setTextViewText(R.id.widget_flag,item.flag);
    v.setTextViewText(R.id.widget_country,item.country);
@@ -52,7 +57,11 @@ public class WidgetRows extends RemoteViewsService {
 
    v.setViewVisibility(R.id.widget_timer_host,seconds==0?View.GONE:View.VISIBLE);
    v.setViewVisibility(R.id.widget_started,seconds==0?View.VISIBLE:View.GONE);
-   v.setTextViewText(R.id.widget_timer_host,data.live?ScheduleWindow.secondCountdown(e.time,now):ScheduleWindow.minuteCountdown(e.time,now));
+   if(nativeTimers){
+    String fmt=seconds<3600?"00:%s":seconds<36000?"0%s":"%s";
+    v.setChronometerCountDown(R.id.widget_timer_host,true);
+    v.setChronometer(R.id.widget_timer_host,e.time.toEpochMilli()+data.elapsedOffset,fmt,seconds>0);
+   }else v.setTextViewText(R.id.widget_timer_host,ScheduleWindow.minuteCountdown(e.time,now));
    v.setTextColor(R.id.widget_timer_host,item.reminder?MainActivity.CYAN:MainActivity.MUTED);
    Intent app=new Intent().putExtra("widget_url","");
    for(int id:new int[]{R.id.widget_row_root,R.id.widget_row_card,R.id.widget_qth,R.id.widget_flag,R.id.widget_country,R.id.widget_timer_host,R.id.widget_started,R.id.widget_timer_cell})v.setOnClickFillInIntent(id,app);
