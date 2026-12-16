@@ -9,10 +9,17 @@ final class WidgetFilters {
  static final String KEY="widget_upcoming_filters";
  final String query,station,country,mode,min,max,from,to;
  final int status;
- final List<String> terms;
+ final List<Query> terms;
+ private interface Query{boolean test(Store.Event event,String time,java.util.function.Supplier<String> hay);}
  WidgetFilters(String q,String s,String c,String m,String lo,String hi,String f,String t,int st){
   query=q;station=s;country=c;mode=m;min=lo;max=hi;from=f;to=t;status=st;
-  terms=new ArrayList<>();for(String raw:MainActivity.normalize(query).split(",")){String x=raw.trim();if(!x.isEmpty())terms.add(x);}
+  terms=new ArrayList<>();
+  for(String raw:MainActivity.normalize(query).split(",")){
+   String q=raw.trim();if(q.isEmpty())continue;Matcher fr=MainActivity.FREQ_RANGE.matcher(q),hr=MainActivity.TIME_RANGE.matcher(q);
+   if(fr.matches()){double x=Double.parseDouble(fr.group(1)),y=Double.parseDouble(fr.group(2)),lo=Math.min(x,y),hi=Math.max(x,y);terms.add((e,t,hay)->e.khz>0&&e.khz>=lo&&e.khz<=hi);}
+   else if(hr.matches()){String lo=hr.group(1),hi=hr.group(2);terms.add((e,t,hay)->TableTime.inRange(t,lo,hi));}
+   else terms.add((e,t,hay)->hay.get().contains(q));
+  }
  }
  static WidgetFilters load(Context c){
   try{JSONObject j=new JSONObject(Store.prefs(c).getString(KEY,"{}"));return new WidgetFilters(j.optString("query"),j.optString("station"),j.optString("country"),j.optString("mode"),j.optString("min"),j.optString("max"),j.optString("from"),j.optString("to"),j.optInt("status",0));}
@@ -25,13 +32,8 @@ final class WidgetFilters {
   if(!station.isEmpty()&&!station.equals(e.station)||!country.isEmpty()&&!country.equals(qth)||!mode.isEmpty()&&!mode.equals(e.mode)||!StatusFilter.matches(status,hasReminder))return false;
   try{if(!min.isEmpty()&&(e.khz<=0||e.khz<Double.parseDouble(min))||!max.isEmpty()&&(e.khz<=0||e.khz>Double.parseDouble(max)))return false;}catch(NumberFormatException ignored){return false;}
   String time=table.time(e.time,false);if(!TableTime.inRange(time,from,to))return false;
-  String hay=null;
-  for(String q:terms){
-   Matcher fr=MainActivity.FREQ_RANGE.matcher(q),hr=MainActivity.TIME_RANGE.matcher(q);
-   if(fr.matches()){double x=Double.parseDouble(fr.group(1)),y=Double.parseDouble(fr.group(2));if(e.khz<=0||e.khz<Math.min(x,y)||e.khz>Math.max(x,y))return false;}
-   else if(hr.matches()){if(!TableTime.inRange(time,hr.group(1),hr.group(2)))return false;}
-   else{if(hay==null)hay=MainActivity.normalize(e.station+" "+Store.frequency(e)+" "+e.mode+" "+e.desc+" "+Lang.aliases(qth)+" "+time+" "+table.searchDate(e.time,false));if(!hay.contains(q))return false;}
-  }
+  final String[] hay={null};
+  for(Query q:terms)if(!q.test(e,time,()->{if(hay[0]==null)hay[0]=MainActivity.normalize(e.station+" "+Store.frequency(e)+" "+e.mode+" "+e.desc+" "+Lang.aliases(qth)+" "+time+" "+table.searchDate(e.time,false));return hay[0];}))return false;
   return true;
  }
  static boolean hasReminder(Context c,Store.Event e){SharedPreferences p=Store.prefs(c);return !p.getString("event:"+e.key(),p.getString("station:"+Store.station(e),"")).isEmpty();}
