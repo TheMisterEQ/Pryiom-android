@@ -16,11 +16,13 @@ public class PriyomWidget extends AppWidgetProvider {
  static final int JOB=1801;
  static final String LIVE="pl.priyom.widget.LIVE";
  static final String SECONDS_PREF="lab_native_seconds";
- static final int MAX_COLLECTION_BYTES=600*1024;
- static boolean wantsSeconds(Context c){return Build.VERSION.SDK_INT>=31&&Store.prefs(c).getBoolean(SECONDS_PREF,true);}
+ static final int MAX_COLLECTION_BYTES=800*1024;
+ static final String MODE_PREF="lab3_native_seconds";
+ static volatile String lastResult="";
+ static boolean wantsSeconds(Context c){return Build.VERSION.SDK_INT>=31&&Store.prefs(c).getBoolean(MODE_PREF,true);}
  // All updates run on the calling app thread as before; no periodic worker.
- static boolean directFits(RemoteViews views){
-  Parcel parcel=Parcel.obtain();try{views.writeToParcel(parcel,0);return parcel.dataSize()<=MAX_COLLECTION_BYTES;}finally{parcel.recycle();}
+ static int directSize(RemoteViews views){
+  Parcel parcel=Parcel.obtain();try{views.writeToParcel(parcel,0);return parcel.dataSize();}finally{parcel.recycle();}
  }
  static int[] ids(Context c){return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c,PriyomWidget.class));}
  static PendingIntent action(Context c,String action){return PendingIntent.getBroadcast(c,0,new Intent(c,PriyomWidget.class).setAction(action),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
@@ -34,7 +36,7 @@ public class PriyomWidget extends AppWidgetProvider {
   boolean nativeWanted=wantsSeconds(c);
   RemoteViews.RemoteCollectionItems collection=null;
   if(Build.VERSION.SDK_INT>=31&&nativeWanted){
-   try{collection=WidgetRows.directCollection(c);}
+   try{collection=WidgetRows.directCollection(c,Integer.MAX_VALUE);}
    catch(RuntimeException ex){Log.w("PriyomLAB2","Direct collection creation failed",ex);}
   }
   for(int id:ids)if(!update(c,manager,id,collection))minuteFallback=true;
@@ -67,11 +69,28 @@ public class PriyomWidget extends AppWidgetProvider {
   if(Build.VERSION.SDK_INT>=31&&collection!=null){
    try{
     RemoteViews direct=v.clone();direct.setRemoteAdapter(R.id.widget_list,collection);
-    if(directFits(direct)){manager.updateAppWidget(id,direct);return true;}
-    Log.w("PriyomLAB2","Collection exceeds conservative Binder budget; using minute mode");
-   }catch(RuntimeException ex){Log.w("PriyomLAB2","Direct adapter failed; using minute mode",ex);}
+    int bytes=directSize(direct);
+    if(bytes<=MAX_COLLECTION_BYTES){manager.updateAppWidget(id,direct);lastResult="Native • "+collection.getItemCount()+" rows • "+(bytes/1024)+" KiB";return true;}
+    lastResult="Full list: "+(bytes/1024)+" KiB";
+   }catch(RuntimeException ex){lastResult=ex.getClass().getSimpleName();Log.w("PriyomLAB3","Full direct adapter failed",ex);}
+   // Isolate collection-size failures without silently hiding the experimental limit.
+   // The full calendar remains available in the app and minute mode.
+   for(int limit:new int[]{48,16}){
+    if(collection.getItemCount()<=limit)continue;
+    try{
+     RemoteViews.RemoteCollectionItems small=WidgetRows.directCollection(c,limit);
+     RemoteViews direct=v.clone();direct.setRemoteAdapter(R.id.widget_list,small);
+     direct.setTextViewText(R.id.widget_start_header,Lang.get(c,"countdown")+" *");
+     int bytes=directSize(direct);
+     if(bytes>MAX_COLLECTION_BYTES)continue;
+     manager.updateAppWidget(id,direct);
+     lastResult="Native • "+small.getItemCount()+"/"+collection.getItemCount()+" rows • "+(bytes/1024)+" KiB";
+     return true;
+    }catch(RuntimeException ex){lastResult=ex.getClass().getSimpleName();Log.w("PriyomLAB3","Small direct adapter failed",ex);}
+   }
   }
   Intent adapter=new Intent(c,WidgetRows.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id).setData(Uri.parse("priyom://widget/rows/"+id));
+  if(wantsSeconds(c)){v.setTextViewText(R.id.widget_start_header,Lang.get(c,"countdown")+" !");lastResult="Minute fallback • "+(lastResult.isEmpty()?"Direct adapter unavailable":lastResult);}else lastResult="Minute mode";
   v.setRemoteAdapter(R.id.widget_list,adapter);manager.updateAppWidget(id,v);
   manager.notifyAppWidgetViewDataChanged(id,R.id.widget_list);return false;
  }
@@ -101,8 +120,8 @@ public class PriyomWidget extends AppWidgetProvider {
   String a=intent.getAction();
   if(LIVE.equals(a)){
    if(Build.VERSION.SDK_INT<31){android.widget.Toast.makeText(c,Lang.get(c,"live_failed"),android.widget.Toast.LENGTH_SHORT).show();return;}
-   boolean next=!wantsSeconds(c);Store.prefs(c).edit().putBoolean(SECONDS_PREF,next).apply();
-   updateAll(c);
+   boolean next=!wantsSeconds(c);Store.prefs(c).edit().putBoolean(MODE_PREF,next).apply();
+   updateAll(c);android.widget.Toast.makeText(c,lastResult,android.widget.Toast.LENGTH_LONG).show();
   }
   else if(BELL.equals(a)){Store.setGlobalEnabled(c,!Store.globalEnabled(c));updateAll(c);}
   else if(TIME.equals(a)){android.content.SharedPreferences p=Store.prefs(c);p.edit().putBoolean(MainActivity.TABLE_LOCAL_PREF,!p.getBoolean(MainActivity.TABLE_LOCAL_PREF,false)).apply();updateAll(c);}
