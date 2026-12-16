@@ -34,6 +34,12 @@ WORDS.put("group_return",new String[]{"Wróć","Back","Назад","Zurück","Vo
 WORDS.put("group_missing",new String[]{"Brak pełnych grup","Missing complete groups","Не хватает полных групп","Fehlende vollständige Gruppen","Grupos completos faltantes","Бракує повних груп"});
 WORDS.put("group_extra",new String[]{"Nadmiar pełnych grup","Extra complete groups","Лишние полные группы","Zusätzliche vollständige Gruppen","Grupos completos sobrantes","Зайві повні групи"});
 WORDS.put("fast_scroll",new String[]{"Szybkie przewijanie","Fast scroll","Быстрая прокрутка","Schnell scrollen","Desplazamiento rápido","Швидке прокручування"});
+WORDS.put("copy",new String[]{"Kopiuj","Copy","Копировать","Kopieren","Copiar","Копіювати"});
+WORDS.put("copied",new String[]{"Skopiowano do schowka","Copied to clipboard","Скопировано в буфер","In Zwischenablage kopiert","Copiado al portapapeles","Скопійовано в буфер"});
+WORDS.put("notify_action",new String[]{"Powiadom","Notify","Уведомить","Benachrichtigen","Avisar","Сповістити"});
+WORDS.put("archive_action",new String[]{"Archiwizuj","Archive","Архивировать","Archivieren","Archivar","Архівувати"});
+WORDS.put("manage_short",new String[]{"Zarządzaj","Manage","Управление","Verwalten","Gestionar","Керувати"});
+WORDS.put("widget_opacity",new String[]{"Nieprzezroczystość tła","Background opacity","Непрозрачность фона","Hintergrunddeckkraft","Opacidad del fondo","Непрозорість фону"});
 WORDS.put("selected_count",new String[]{"Zaznaczono","Selected","Выбрано","Ausgewählt","Seleccionadas","Вибрано"});
 WORDS.put("select_all",new String[]{"Zaznacz/odznacz wszystkie","Select/deselect all","Выбрать/снять все","Alle aus-/abwählen","Seleccionar/deseleccionar todo","Вибрати/скасувати всі"});
 WORDS.put("manage_selected",new String[]{"Zarządzaj","Manage selected","Управление","Auswahl verwalten","Gestionar selección","Керувати вибраним"});
