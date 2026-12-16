@@ -100,7 +100,7 @@ WORDS.put("loading",new String[]{"Pobieranie…","Loading…","Загрузка�
 WORDS.put("error",new String[]{"Błąd pobierania","Download failed","Ошибка загрузки","Download fehlgeschlagen","Error de descarga","Помилка завантаження"});
 WORDS.put("cached",new String[]{"Dane zapisane","Cached data","Сохранённые данные","Gespeicherte Daten","Datos guardados","Збережені дані"});
 WORDS.put("permission",new String[]{"Alarmy mogą się opóźniać • przytrzymaj globalny dzwonek","Alarms may be delayed • hold the global bell","Напоминания могут задерживаться • удерживайте общий звонок","Alarme können verspätet sein • globales Glockensymbol halten","Los avisos pueden retrasarse • mantén pulsado el timbre global","Сповіщення можуть запізнюватися • утримуйте загальний дзвінок"});
-WORDS.put("on_air_now",new String[]{"Aktualnie nadaje","On air now","В эфире","Sendet jetzt","En emisión","В ефірі"});
+WORDS.put("on_air_now",new String[]{"Aktualnie\nnadaje","On air\nnow","В\nэфире","Sendet\njetzt","En\nemisión","В\nефірі"});
 WORDS.put("now",new String[]{"TERAZ","NOW","СЕЙЧАС","JETZT","AHORA","ЗАРАЗ"});
 WORDS.put("unknown",new String[]{"Nieznane QTH","Unknown QTH","Неизвестный QTH","Unbekannter QTH","QTH desconocido","Невідомий QTH"});
 WORDS.put("browser",new String[]{"Brak przeglądarki","No browser available","Нет браузера","Kein Browser verfügbar","No hay navegador","Немає браузера"});
