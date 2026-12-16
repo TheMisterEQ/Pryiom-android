@@ -4,50 +4,61 @@ import android.view.View;
 import android.widget.*;
 import java.time.*;
 import java.util.*;
-/** One immutable list per launcher adapter. Minute labels avoid recycled host timer bugs. */
+/** Live mode sends plain countdown text, never Chronometer; metadata stays cached between seconds. */
 public class WidgetRows extends RemoteViewsService {
  @Override public RemoteViewsFactory onGetViewFactory(Intent intent){return new Rows(getApplicationContext());}
  static final class Item{
-  final Store.Event event;final String qth;final boolean reminder;
-  Item(Store.Event e,String q,boolean r){event=e;qth=q;reminder=r;}
+  final Store.Event event;final boolean reminder;final String flag,country,freq,time,date,stationUrl,web,schedule;
+  Item(Context c,Store.Event e,String q,boolean r,TableTime display){
+   event=e;reminder=r;flag=StationInfo.flag(q);country=q.isEmpty()?Lang.get(c,"unknown"):Lang.country(q,Lang.locale(c));
+   freq=e.khz==0?Lang.get(c,"scan"):Store.frequency(e).replace(" kHz","");
+   time=display.time(e.time,false);date=display.date(e.time,false,false);stationUrl=StationInfo.stationUrl(e.station,false);web=StationInfo.webSdr(e);schedule=StationInfo.stationUrl(e.station,true);
+  }
  }
  static final class Rows implements RemoteViewsFactory{
-  final Context c;static final class Snapshot{final List<Item> items;final TableTime time;final Instant now;Snapshot(List<Item> items,TableTime time,Instant now){this.items=items;this.time=time;this.now=now;}}
-  volatile Snapshot snapshot=new Snapshot(Collections.emptyList(),TableTime.UTC,Instant.now());
+  final Context c;static final class Snapshot{final List<Item> items;final Instant now;final boolean live;Snapshot(List<Item> items,Instant now,boolean live){this.items=items;this.now=now;this.live=live;}}
+  volatile Snapshot snapshot=new Snapshot(Collections.emptyList(),Instant.now(),false);
   Rows(Context context){c=context;}
   public void onCreate(){}
-  public void onDataSetChanged(){
-   Instant now=Instant.now();TableTime display=new TableTime(Store.prefs(c).getBoolean(MainActivity.TABLE_LOCAL_PREF,false),ZoneId.systemDefault());WidgetFilters filters=WidgetFilters.load(c);
-   Map<String,String> countries=StationInfo.verified();countries.putAll(StationInfo.cached(c));List<Item> result=new ArrayList<>();
-   for(Store.Event e:Store.events(c)){
-    if(!ScheduleWindow.upcoming(e.time,ScheduleWindow.displayEnd(e.time),now))continue;
-    String q=countries.getOrDefault(e.station,"");boolean reminder=WidgetFilters.hasReminder(c,e);
-    if(filters.matches(e,q,reminder,display))result.add(new Item(e,q,reminder));
+  private long revision=-1;private Instant nextBoundary=Instant.MIN;
+  public synchronized void onDataSetChanged(){
+   Instant now=Instant.now();long rev=PriyomWidget.ROW_REVISION.get();Snapshot old=snapshot;boolean live=WidgetLiveService.running;
+   if(revision==rev&&now.isBefore(nextBoundary)&&!now.isBefore(old.now)){
+    snapshot=new Snapshot(old.items,now,live);return;
    }
-   snapshot=new Snapshot(Collections.unmodifiableList(result),display,now);
+   TableTime display=new TableTime(Store.prefs(c).getBoolean(MainActivity.TABLE_LOCAL_PREF,false),ZoneId.systemDefault());WidgetFilters filters=WidgetFilters.load(c);
+   Map<String,String> countries=StationInfo.verified();countries.putAll(StationInfo.cached(c));List<Item> result=new ArrayList<>();Instant next=Instant.MAX;
+   for(Store.Event e:Store.events(c)){
+    Instant end=ScheduleWindow.displayEnd(e.time);Instant transition=ScheduleWindow.nextTransition(e.time,end,now,false);
+    if(transition.isBefore(next))next=transition;
+    if(!ScheduleWindow.upcoming(e.time,end,now))continue;
+    String q=countries.getOrDefault(e.station,"");boolean reminder=WidgetFilters.hasReminder(c,e);
+    if(filters.matches(e,q,reminder,display))result.add(new Item(c,e,q,reminder,display));
+   }
+   revision=rev;nextBoundary=next;snapshot=new Snapshot(Collections.unmodifiableList(result),now,live);
   }
-  public void onDestroy(){snapshot=new Snapshot(Collections.emptyList(),TableTime.UTC,Instant.now());}
+  public synchronized void onDestroy(){revision=-1;snapshot=new Snapshot(Collections.emptyList(),Instant.now(),false);}
   public int getCount(){return snapshot.items.size();}
   public RemoteViews getViewAt(int pos){
    Snapshot data=snapshot;List<Item> items=data.items;if(pos<0||pos>=items.size())return null;Item item=items.get(pos);Store.Event e=item.event;
    Instant now=data.now;boolean active=ScheduleWindow.highlighted(e.time,now);RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.priyom_widget_row);
    v.setInt(R.id.widget_row_card,"setBackgroundResource",active?R.drawable.widget_row_green:item.reminder?R.drawable.widget_row_reminder:pos%2==1?R.drawable.widget_row_panel:R.drawable.widget_row_alt);
-   v.setTextViewText(R.id.widget_station,e.station);v.setTextViewText(R.id.widget_flag,StationInfo.flag(item.qth));
-   v.setTextViewText(R.id.widget_country,item.qth.isEmpty()?Lang.get(c,"unknown"):Lang.country(item.qth,Lang.locale(c)));
-   v.setTextViewText(R.id.widget_freq,e.khz==0?Lang.get(c,"scan"):Store.frequency(e).replace(" kHz",""));v.setTextViewText(R.id.widget_mode,e.mode);
-   TableTime display=data.time;v.setTextViewText(R.id.widget_event_time,display.time(e.time,false));v.setTextViewText(R.id.widget_event_date,display.date(e.time,false,false));
+   v.setTextViewText(R.id.widget_station,e.station);v.setTextViewText(R.id.widget_flag,item.flag);
+   v.setTextViewText(R.id.widget_country,item.country);
+   v.setTextViewText(R.id.widget_freq,item.freq);v.setTextViewText(R.id.widget_mode,e.mode);
+   v.setTextViewText(R.id.widget_event_time,item.time);v.setTextViewText(R.id.widget_event_date,item.date);
    long seconds=ScheduleWindow.secondsUntil(e.time,now);
    v.setTextViewText(R.id.widget_started,Lang.get(c,"on_air_now"));
 
    v.setViewVisibility(R.id.widget_timer_host,seconds==0?View.GONE:View.VISIBLE);
    v.setViewVisibility(R.id.widget_started,seconds==0?View.VISIBLE:View.GONE);
-   v.setTextViewText(R.id.widget_timer_host,ScheduleWindow.minuteCountdown(e.time,now));
+   v.setTextViewText(R.id.widget_timer_host,data.live?ScheduleWindow.secondCountdown(e.time,now):ScheduleWindow.minuteCountdown(e.time,now));
    v.setTextColor(R.id.widget_timer_host,item.reminder?MainActivity.CYAN:MainActivity.MUTED);
    Intent app=new Intent().putExtra("widget_url","");
    for(int id:new int[]{R.id.widget_row_root,R.id.widget_row_card,R.id.widget_qth,R.id.widget_flag,R.id.widget_country,R.id.widget_timer_host,R.id.widget_started,R.id.widget_timer_cell})v.setOnClickFillInIntent(id,app);
-   link(v,R.id.widget_station,StationInfo.stationUrl(e.station,false));
-   String web=StationInfo.webSdr(e);for(int id:new int[]{R.id.widget_freq_cell,R.id.widget_freq,R.id.widget_mode})link(v,id,web);
-   String schedule=StationInfo.stationUrl(e.station,true);for(int id:new int[]{R.id.widget_time_cell,R.id.widget_event_time,R.id.widget_event_date})link(v,id,schedule);
+   link(v,R.id.widget_station,item.stationUrl);
+   String web=item.web;for(int id:new int[]{R.id.widget_freq_cell,R.id.widget_freq,R.id.widget_mode})link(v,id,web);
+   String schedule=item.schedule;for(int id:new int[]{R.id.widget_time_cell,R.id.widget_event_time,R.id.widget_event_date})link(v,id,schedule);
    return v;
   }
   void link(RemoteViews v,int id,String url){v.setOnClickFillInIntent(id,new Intent().putExtra("widget_url",url==null?"":url));}
