@@ -40,7 +40,7 @@ final class CalendarRefresh {
  private static String download()throws IOException {
   HttpURLConnection c=(HttpURLConnection)new URL(ScheduleWindow.calendarUrl(Instant.now())).openConnection();
   try{
-   c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.8.2");
+   c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Priyom-Android/1.8.3");
    int http=c.getResponseCode();if(http!=200)throw new IOException("HTTP "+http);
    try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
     byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(out.size()+n>4*1024*1024)throw new IOException("Calendar too large");out.write(b,0,n);}return out.toString("UTF-8");
