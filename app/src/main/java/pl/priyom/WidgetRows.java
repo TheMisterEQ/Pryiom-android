@@ -7,9 +7,9 @@ import android.os.SystemClock;
 import android.widget.*;
 import java.time.*;
 import java.util.*;
-/** LAB8: ordinary minute collection and static compact timers. */
+/** LAB9: shared row layout, native pinned rows and excluded minute collection. */
 public class WidgetRows extends RemoteViewsService {
- @Override public RemoteViewsFactory onGetViewFactory(Intent intent){return new Rows(getApplicationContext(),false);}
+ @Override public RemoteViewsFactory onGetViewFactory(Intent intent){return new Rows(getApplicationContext(),false,false,intent.getStringArrayListExtra("pinned_keys"));}
  static final class Item{
   final Store.Event event;final boolean reminder;final String flag,country,freq,time,date,stationUrl,web,schedule;
   Item(Context c,Store.Event e,String q,boolean r,TableTime display){
@@ -19,11 +19,12 @@ public class WidgetRows extends RemoteViewsService {
   }
  }
  static final class Rows implements RemoteViewsFactory{
-  final Context c;final boolean nativeTimers,staticRows;
+  final Context c;final boolean nativeTimers,staticRows;final Set<String> excluded;
   static final class Snapshot{final List<Item> items;final Instant now;final long elapsedOffset;Snapshot(List<Item> items,Instant now,long offset){this.items=items;this.now=now;this.elapsedOffset=offset;}}
   volatile Snapshot snapshot=new Snapshot(Collections.emptyList(),Instant.now(),0);
   Rows(Context context,boolean nativeTimers){this(context,nativeTimers,false);}
-  Rows(Context context,boolean nativeTimers,boolean staticRows){c=context;this.nativeTimers=nativeTimers;this.staticRows=staticRows;}
+  Rows(Context context,boolean nativeTimers,boolean staticRows){this(context,nativeTimers,staticRows,null);}
+  Rows(Context context,boolean nativeTimers,boolean staticRows,List<String> excluded){c=context;this.nativeTimers=nativeTimers;this.staticRows=staticRows;this.excluded=excluded==null?Collections.emptySet():new HashSet<>(excluded);}
   public void onCreate(){}
   public synchronized void onDataSetChanged(){
    long wall=System.currentTimeMillis();long offset=SystemClock.elapsedRealtime()-wall;
@@ -31,6 +32,7 @@ public class WidgetRows extends RemoteViewsService {
    TableTime display=new TableTime(Store.prefs(c).getBoolean(MainActivity.TABLE_LOCAL_PREF,false),ZoneId.systemDefault());WidgetFilters filters=WidgetFilters.load(c);
    Map<String,String> countries=StationInfo.verified();countries.putAll(StationInfo.cached(c));List<Item> result=new ArrayList<>();
    for(Store.Event e:Store.events(c)){
+    if(excluded.contains(e.key()))continue;
     Instant end=ScheduleWindow.displayEnd(e.time);
     if(!ScheduleWindow.upcoming(e.time,end,now))continue;
     String q=countries.getOrDefault(e.station,"");boolean reminder=WidgetFilters.hasReminder(c,e);
@@ -76,27 +78,6 @@ public class WidgetRows extends RemoteViewsService {
    link(v,R.id.widget_station,item.stationUrl);
    link(v,R.id.widget_freq_cell,item.web);
    link(v,R.id.widget_time_cell,item.schedule);
-   return v;
-  }
-  RemoteViews compactTimer(int pos){
-   Snapshot data=snapshot;Item item=data.items.get(pos);Store.Event e=item.event;
-   long seconds=ScheduleWindow.secondsUntil(e.time,data.now);
-   RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.lab8_timer);
-   v.setTextViewText(R.id.lab8_station,e.station+" · "+item.freq);
-   v.setInt(R.id.lab8_timer_root,"setBackgroundResource",seconds==0?R.drawable.widget_row_green:item.reminder?R.drawable.widget_row_reminder:R.drawable.widget_row_alt);
-   int timer=R.id.lab8_timer;
-   v.setBoolean(timer,"setStarted",false);
-   v.setViewVisibility(timer,View.GONE);
-   v.setString(timer,"setFormat",ScheduleWindow.nativeTimerFormat(seconds));
-   v.setChronometerCountDown(timer,true);
-   v.setLong(timer,"setBase",e.time.toEpochMilli()+data.elapsedOffset+999);
-   v.setTextColor(timer,item.reminder?MainActivity.CYAN:MainActivity.MUTED);
-   v.setViewVisibility(timer,seconds==0?View.GONE:View.VISIBLE);
-   v.setBoolean(timer,"setStarted",seconds>0);
-   v.setTextViewText(R.id.lab8_onair,Lang.get(c,"on_air_now").replace('\n',' '));
-   v.setViewVisibility(R.id.lab8_onair,seconds==0?View.VISIBLE:View.GONE);
-   v.setOnClickPendingIntent(R.id.lab8_timer_root,PriyomWidget.open(c));
-   link(v,R.id.lab8_station,item.stationUrl);
    return v;
   }
   void link(RemoteViews v,int id,String url){
