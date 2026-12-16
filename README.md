@@ -4,9 +4,9 @@ Independent Android companion for radio listeners following numbers-station tran
 
 [Download latest APK](https://github.com/TheMisterEQ/Pryiom-android/releases/latest) · [All releases](https://github.com/TheMisterEQ/Pryiom-android/releases) · [Build status](https://github.com/TheMisterEQ/Pryiom-android/actions)
 
-## Experimental widget seconds (LAB2, separate APK)
+## Experimental widget seconds (LAB3, separate APK)
 
-LAB2 uses the same pl.priyom.lab package as LAB1, and remains separate from stable 1.8.4. Android 12+ uses RemoteCollectionItems with native Chronometers by default. No foreground service or per-second app updates. Tap the Start-in header to switch to minute mode and back. The previous service is removed. Older Android versions and collections that exceed the conservative transaction size budget fall back to the existing minute adapter without dropping records. Native timers and launcher recycling require device testing.
+LAB3 retains native Chronometer and the Android 12+ direct collection adapter. Removes redundant per-cell click actions to reduce the parcel size. Native seconds start enabled on upgrade. Header Start-in * means a limited native test (first 48 or 16 rows only); Start-in ! means native transport failed and full minute mode is active. Tap Start-in to switch modes; a toast shows the actual transport result, row count and measured size or exception. Full calendar remains available in the app and minute mode. No foreground service or per-second app updates. Stable 1.8.4 is untouched.
 
 ## Features
 
