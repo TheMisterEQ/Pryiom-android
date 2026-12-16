@@ -2,7 +2,7 @@ name: Build and publish Priyom APK
 
 on:
   push:
-    branches: [main, v1.8-widget, v1.8.1-widget, v1.8.2-timers, v1.8.3-archive, v1.8.4-dialog, lab-widget-seconds, lab-widget-chronometer]
+    branches: [main, v1.8-widget, v1.8.1-widget, v1.8.2-timers, v1.8.3-archive, v1.8.4-dialog, lab-widget-seconds, lab-widget-chronometer, lab-widget-chronometer-compact]
     paths-ignore:
       - '**.md'
       - '.github/workflows/release-maintenance.yml'
