@@ -61,6 +61,12 @@ public final class ScheduleWindowTest {
   eq(begin,ScheduleWindow.nextMinuteCountdown(begin,begin.minusSeconds(60)));
   eq(begin.minusSeconds(60),ScheduleWindow.nextMinuteCountdown(begin,begin.minusSeconds(61)));
   eq(Instant.MAX,ScheduleWindow.nextMinuteCountdown(begin,begin));
+  eq("00:00:01",ScheduleWindow.secondCountdown(begin,begin.minusMillis(1)));
+  eq("00:01:00",ScheduleWindow.secondCountdown(begin,begin.minusSeconds(60)));
+  eq("00:01:01",ScheduleWindow.secondCountdown(begin,begin.minusSeconds(61)));
+  eq("24:00:01",ScheduleWindow.secondCountdown(begin,begin.minusSeconds(86401)));
+  eq("00:00:00",ScheduleWindow.secondCountdown(begin,begin.plusSeconds(1)));
+  for(String key:new String[]{"live_start","live_stop","live_title","live_info","live_failed"}){String[] a=Lang.WORDS.get(key);eq(6,a.length);for(String v:a)eq(false,v.isBlank());}
   System.out.println("Shared calendar partition regression tests passed.");
  }
 }
