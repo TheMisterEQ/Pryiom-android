@@ -318,7 +318,7 @@ public class MainActivity extends Activity {
    if(!success)Toast.makeText(this,t("error")+(Store.prefs(this).contains("calendar_json")?" • "+t("cached"):""),Toast.LENGTH_SHORT).show();
   });
  }
- String countdown(Store.Event e,Instant now){long s=ScheduleWindow.secondsUntil(e.time,now);if(s<=0)return "—";return pad2(s/3600)+":"+pad2((s/60)%60)+":"+pad2(s%60);}
+ String countdown(Store.Event e,Instant now){long s=ScheduleWindow.secondsUntil(e.time,now);if(s<=0)return t("on_air_now");return pad2(s/3600)+":"+pad2((s/60)%60)+":"+pad2(s%60);}
 
  static String pad2(long n){return n<10?"0"+n:Long.toString(n);}
  static String normalize(String s){return MARKS.matcher(java.text.Normalizer.normalize(s.toLowerCase(Locale.ROOT).replace('ł','l'),java.text.Normalizer.Form.NFD)).replaceAll("");}
@@ -608,7 +608,7 @@ public class MainActivity extends Activity {
    for(View v:new View[]{outer,line,qth,flag,name,cd}){v.setOnClickListener(details);v.setClickable(details!=null);}
    if(completedTab()){cd.setTypeface(Typeface.MONOSPACE,Typeface.NORMAL);cd.setTextColor(MUTED);setTextIfChanged(cd,displayTimer(e,Instant.now()));}
    else{
-   cd.setTypeface(started?Typeface.DEFAULT:Typeface.MONOSPACE,enabled&&!started?Typeface.BOLD:Typeface.NORMAL);cd.setTextColor(enabled&&!started?CYAN:MUTED);setTextIfChanged(cd,countdown(e,Instant.now()));
+   cd.setTypeface(started?Typeface.DEFAULT:Typeface.MONOSPACE,started||enabled?Typeface.BOLD:Typeface.NORMAL);cd.setTextColor(started?Color.WHITE:enabled?CYAN:MUTED);setTextIfChanged(cd,countdown(e,Instant.now()));
    }
    int symbol=selection.active?(chosen?R.drawable.ic_check_on:R.drawable.ic_check_off):completedTab()?(saved?R.drawable.ic_archive_saved:R.drawable.ic_archive):(enabled?R.drawable.ic_bell:R.drawable.ic_bell_off);
    boolean lit=selection.active?chosen:enabled;bell.symbol(symbol,lit?CYAN:MUTED);bell.describe(selection.active?t("selected_count")+" "+e.station:t(completedTab()?"archive_short":"notifications")+" "+e.station+" "+t(lit?"on":"off"));bell.stroke(lit?CYAN:EDGE);
