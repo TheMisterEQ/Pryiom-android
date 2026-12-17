@@ -73,3 +73,9 @@ Run `gradle :app:assembleDebug` or build in Android Studio. Output: `app/build/o
 GitHub Actions runs QTH, archive and calendar regression tests, validates the APK and publishes releases with SHA-256 checksums. Physical-device testing of notifications, historical calendar delivery and the interface remains necessary.
 
 Schedule source: [Priyom.org](https://priyom.org/).
+
+
+
+### LAB10 — reverse TextClock (experimental)
+
+Separate LAB app; stable 1.8.4 is unchanged. The entire normal scrolling list is retained. The nearest ten future visible-by-filter emissions use a native TextClock with a fixed offset and a generated contextual OpenType font to display the time remaining, including multi-day intervals. Other rows retain minute labels. No live foreground service or per-second widget update. Physical launcher compatibility remains unverified. Underlying clock text is virtual-time text, so accessibility should use the event time, not the glyph-transformed countdown. Font generator and real HarfBuzz shaping test are in tools/.
